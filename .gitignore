@@ -1,0 +1,31 @@
+# Build output
+target/
+*.class
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Terraform: never commit state or provider caches
+infra/terraform/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Local env files. Real secrets never belong in this repo.
+.env
+.env.*
+!.env.example
+
+# Benchmark scratch output (final results in benchmark/results/ ARE committed)
+benchmark/.work/
