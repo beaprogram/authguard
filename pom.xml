@@ -8,7 +8,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.5.16</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -29,6 +29,8 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <archunit.version>1.5.1</archunit.version>
+        <!-- Empty default so @{argLine} resolves even when no other plugin (for example JaCoCo) sets it. -->
+        <argLine></argLine>
     </properties>
 
     <dependencyManagement>
@@ -42,7 +44,36 @@
     </dependencyManagement>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!--
+                  JDK 21+ warns when an agent is attached at runtime, and a future JDK will block it.
+                  Mockito's documented fix: load mockito-core as a -javaagent when the test JVM starts.
+                  -Xshare:off silences the CDS warning caused by the agent appending to the boot classpath.
+                  The path comes from the dependency:properties goal below.
+                -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <configuration>
+                        <argLine>@{argLine} -javaagent:${org.mockito:mockito-core:jar} -Xshare:off</argLine>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>dependency-paths-as-properties</id>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <!-- Fail fast with a clear message if someone builds with the wrong JDK or Maven. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

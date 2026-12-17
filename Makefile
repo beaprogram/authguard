@@ -1,13 +1,15 @@
 # AuthGuard top-level tasks.
+# Every recipe sources scripts/env.sh first, so storage locations (SSD or defaults) are always set.
 # Targets that belong to later phases fail loudly instead of pretending to work.
 
-MVN := ./mvnw -B -ntp
+ENV := . scripts/env.sh &&
+MVN := $(ENV) ./mvnw -B -ntp
 
 .DEFAULT_GOAL := help
-.PHONY: help build test demo bench clean
+.PHONY: help build test demo bench clean env colima-start colima-stop colima-status
 
 help: ## List targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-8s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
 build: ## Compile all modules without running tests
 	$(MVN) -DskipTests package
@@ -23,3 +25,15 @@ bench: ## Run all scanners on the vulnerable branch and score them (Phase 5)
 
 clean: ## Remove build output
 	$(MVN) clean
+
+env: ## Show where caches, the Colima VM and Maven files are stored
+	@$(ENV) env | grep -E '^(AUTHGUARD_|COLIMA_|MAVEN_USER_HOME|MAVEN_ARGS|UV_|PIP_|TRIVY_|SEMGREP_|ZAP_)' | sort
+
+colima-start: ## Start the authguard Colima VM (SSD-backed)
+	scripts/colima.sh start
+
+colima-stop: ## Stop the authguard Colima VM
+	scripts/colima.sh stop
+
+colima-status: ## Show the authguard Colima VM and active Docker context
+	scripts/colima.sh status

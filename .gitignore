@@ -29,3 +29,6 @@ crash.log
 
 # Benchmark scratch output (final results in benchmark/results/ ARE committed)
 benchmark/.work/
+
+# Tool caches when the external SSD is absent (see scripts/env.sh)
+.cache/
