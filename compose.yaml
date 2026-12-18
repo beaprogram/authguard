@@ -1,0 +1,49 @@
+# Local development stack: PostgreSQL + ledger-api (dev profile).
+# LOCALHOST ONLY. Ports bind to 127.0.0.1, the dev profile mints tokens for demo users,
+# and the database password below is a documented local default, not a secret.
+# Image digests are checked against images.env by scripts/check-pins.sh.
+
+name: authguard
+
+services:
+  postgres:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    environment:
+      POSTGRES_DB: ledger
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${LEDGER_DB_PASSWORD:-local-dev-only}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    # Not published to the host: only ledger-api talks to the database.
+
+  ledger-api:
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+    image: authguard/ledger-api:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger
+      SPRING_DATASOURCE_USERNAME: ledger
+      SPRING_DATASOURCE_PASSWORD: ${LEDGER_DB_PASSWORD:-local-dev-only}
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Runtime hardening: read-only root filesystem, no Linux capabilities, no privilege escalation.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:

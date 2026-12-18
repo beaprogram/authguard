@@ -6,7 +6,7 @@ ENV := . scripts/env.sh &&
 MVN := $(ENV) ./mvnw -B -ntp
 
 .DEFAULT_GOAL := help
-.PHONY: help build test demo bench clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model iac-validate demo bench clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -14,8 +14,31 @@ help: ## List targets
 build: ## Compile all modules without running tests
 	$(MVN) -DskipTests package
 
-test: ## Build and run every module's tests
+test: check-pins ## Check pins and threat model, then run every module's unit and integration tests
+	$(ENV) uv run --quiet threat-model/generate.py --check
 	$(MVN) verify
+
+threat-model: ## Regenerate the Threat Dragon JSON and threats.md from threat-model/threats.yaml
+	$(ENV) uv run --quiet threat-model/generate.py
+
+check-pins: ## Verify Dockerfile and compose.yaml use the digests pinned in images.env
+	@scripts/check-pins.sh
+
+up: ## Build and start the local stack (PostgreSQL + ledger-api, dev profile) on 127.0.0.1:8080
+	docker compose up -d --build
+	@scripts/wait-healthy.sh
+
+down: ## Stop the local stack (keeps the database volume)
+	docker compose down
+
+logs: ## Follow ledger-api logs
+	docker compose logs -f ledger-api
+
+iac-validate: ## terraform fmt/init/validate on infra/terraform (never plans or applies, needs no AWS account)
+	$(ENV) mkdir -p "$$TF_PLUGIN_CACHE_DIR" && cd infra/terraform \
+	  && terraform fmt -check -recursive \
+	  && terraform init -backend=false -input=false -no-color >/dev/null \
+	  && terraform validate -no-color
 
 demo: ## Start the stack and reproduce the results table (Phase 5+)
 	@echo "make demo is not implemented yet (planned for Phase 5)." >&2; exit 1
@@ -27,7 +50,7 @@ clean: ## Remove build output
 	$(MVN) clean
 
 env: ## Show where caches, the Colima VM and Maven files are stored
-	@$(ENV) env | grep -E '^(AUTHGUARD_|COLIMA_|MAVEN_USER_HOME|MAVEN_ARGS|UV_|PIP_|TRIVY_|SEMGREP_|ZAP_)' | sort
+	@$(ENV) env | grep -E '^(AUTHGUARD_|COLIMA_|DOCKER_HOST|TESTCONTAINERS_|MAVEN_USER_HOME|MAVEN_ARGS|TF_|UV_|PIP_|TRIVY_|SEMGREP_|ZAP_)' | sort
 
 colima-start: ## Start the authguard Colima VM (SSD-backed)
 	scripts/colima.sh start

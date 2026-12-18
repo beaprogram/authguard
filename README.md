@@ -2,35 +2,72 @@
 
 Security architecture checks for a Spring Boot service, focused on broken access control (OWASP Top 10 A01). AuthGuard enforces security rules as code (ArchUnit plus custom Semgrep rules), generates authorization tests for every endpoint (user A, user B, admin, anonymous), and is benchmarked against off-the-shelf scanners on a branch with deliberately planted flaws.
 
-> Status: Phase 0 (skeleton). Results: TBD. Nothing in this repo is measured yet.
+> Status: Phase 1 (secure baseline app and threat model). Benchmark results: TBD. No scanner has been run yet.
 
 ## Layout
 
 | Path | Purpose |
 |------|---------|
 | `app/` | ledger-api, the Spring Boot target service |
-| `authguard-rules/` | ArchUnit rules and custom Semgrep rules |
-| `authguard-testgen/` | Per-endpoint authorization test generator |
-| `benchmark/` | Ground truth, scoring scripts, raw results |
-| `infra/terraform/` | Small IaC sample for the IaC scanner |
-| `threat-model/` | STRIDE model (Threat Dragon JSON plus markdown) |
-| `.github/workflows/` | CI pipeline and merge gate |
-| `docs/` | Write-up and diagrams |
+| `authguard-rules/` | ArchUnit rules and custom Semgrep rules (Phase 3) |
+| `authguard-testgen/` | Per-endpoint authorization test generator (Phase 4) |
+| `benchmark/` | Ground truth, scoring scripts, raw results (Phases 2 and 5) |
+| `infra/terraform/` | Small IaC sample for the IaC scanner. Validated, never applied |
+| `threat-model/` | STRIDE model: Threat Dragon JSON plus [markdown summary](threat-model/threats.md) |
+| `.github/workflows/` | CI pipeline and merge gate (Phase 6) |
+| `docs/` | [Decision records](docs/decisions.md), write-up |
+
+## ledger-api
+
+Users own accounts; accounts hold ledger transactions. Roles: `USER` and `ADMIN`. JWT bearer tokens (RS256), Spring Boot 4.2.1, Java 25, PostgreSQL 18.
+
+| Method | Path | Who |
+|--------|------|-----|
+| POST | `/auth/login` | Anyone. **dev and test profiles only** |
+| GET, PATCH | `/api/me` | Authenticated user (own profile; only `displayName` is writable) |
+| GET, POST | `/api/accounts` | Authenticated user (own accounts) |
+| GET | `/api/accounts/{id}` | Owner only (others get 404) |
+| GET, POST | `/api/accounts/{id}/transactions` | Owner only |
+| GET | `/api/transactions?accountId=` | Own transactions; the filter is ownership-checked |
+| GET | `/api/transactions/search?q=` | Own transactions |
+| POST | `/api/transfers` | From an owned account to any account in the same currency |
+| GET | `/api/admin/users`, `/api/admin/accounts` | ADMIN |
+| PATCH | `/api/admin/users/{id}/role` | ADMIN (not on themselves) |
+| GET | `/actuator/health` | Anyone (status only) |
+
+Authorization design: [docs/decisions.md, D7](docs/decisions.md).
+
+## Threat model summary
+
+STRIDE threats across the API, the dev token issuer, PostgreSQL, the statements bucket and the build pipeline. Each is mitigated by a named control or accepted with a written reason. All counts and coverage figures are computed by `threat-model/generate.py` and published in [threat-model/threats.md](threat-model/threats.md); none are typed by hand.
 
 ## Requirements
 
 - JDK 25 (the build enforces this)
-- Docker (for PostgreSQL, Testcontainers and the scanners)
-- GNU Make, Python 3.12 or newer
+- Docker with Compose (PostgreSQL, Testcontainers, the scanners)
+- GNU Make, [uv](https://docs.astral.sh/uv/) (Python tooling), Terraform 1.14+ (only for `make iac-validate`)
 
 Maven does not need to be installed: `./mvnw` downloads the pinned version.
 
-## Build
+## Run it
 
 ```sh
-make test
+make test          # pin check, threat model check, unit tests, integration tests (Testcontainers)
+make up            # PostgreSQL + ledger-api (dev profile) on http://127.0.0.1:8080
+make down          # stop the stack
+make iac-validate  # terraform fmt, init and validate (no plan, no apply, no AWS account needed)
+make help          # all targets
+```
+
+Demo users exist only in the dev profile (local stack): `alice` / `alice-dev-password`, `bob` / `bob-dev-password` (USER), `admin` / `admin-dev-password` (ADMIN). These are documented local demo credentials, not secrets.
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"alice","password":"alice-dev-password"}'
 ```
 
 ## Safety
 
-The `vulnerable` branch contains intentionally insecure code for benchmarking. It must never be deployed anywhere reachable from the internet. Any credentials found on that branch are fake and are listed in `benchmark/ground-truth.yaml`.
+- Everything runs on localhost. Compose binds ports to `127.0.0.1` only.
+- The `vulnerable` branch (Phase 2) contains intentionally insecure code for benchmarking. It must never be deployed anywhere reachable from the internet. Any credentials found on that branch are fake and are listed in `benchmark/ground-truth.yaml`.
+- `infra/terraform` is never applied from this repo.

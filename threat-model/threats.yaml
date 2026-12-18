@@ -1,0 +1,450 @@
+# STRIDE threat model for ledger-api. SOURCE OF TRUTH.
+# generate.py turns this file into ledger-api.threat-dragon.json (OWASP Threat Dragon v2)
+# and threats.md, and checks that every referenced test method exists.
+#
+# status:      mitigated | accepted
+# verified_by: "<path to test file>#<test method>"; empty if no automated test yet
+# pending:     what will verify it later, when no test exists yet
+
+title: ledger-api STRIDE threat model
+owner: AuthGuard project
+reviewer: ""
+description: >-
+  Threat model for ledger-api, a Spring Boot REST service for users, accounts and
+  transactions protected by JWT bearer tokens. Scope: the API, its dev-only token issuer,
+  PostgreSQL, the statements bucket from infra/terraform, and the build pipeline.
+
+elements:
+  - id: user
+    shape: actor
+    name: "API client\n(USER role)"
+    description: An authenticated end user calling the API with a bearer token.
+    position: {x: 40, y: 60}
+  - id: admin
+    shape: actor
+    name: "Administrator\n(ADMIN role)"
+    description: Operator who manages users and views all accounts.
+    position: {x: 40, y: 300}
+  - id: developer
+    shape: actor
+    name: Developer
+    description: Pushes code and opens pull requests.
+    position: {x: 40, y: 520}
+  - id: login
+    shape: process
+    name: "Dev token issuer\n/auth/login"
+    description: DEV/TEST profile only. Checks bcrypt passwords and mints RS256 tokens from an in-memory key.
+    position: {x: 330, y: 40}
+  - id: api
+    shape: process
+    name: ledger-api
+    description: Spring Boot 4 resource server. Controllers, services with OwnershipGuard, repositories.
+    position: {x: 330, y: 250}
+  - id: ci
+    shape: process
+    name: "CI pipeline\n(GitHub Actions)"
+    description: Builds, tests and scans every pull request (Phase 6).
+    position: {x: 330, y: 500}
+  - id: db
+    shape: store
+    name: PostgreSQL
+    description: Users (bcrypt hashes), accounts, append-only ledger entries.
+    position: {x: 640, y: 180}
+    storesCredentials: true
+    isEncrypted: false
+  - id: bucket
+    shape: store
+    name: "Statements bucket\n(S3, Terraform)"
+    description: Provisioned by infra/terraform for statement exports. Not yet written to by application code.
+    position: {x: 640, y: 380}
+    storesCredentials: false
+    isEncrypted: true
+
+flows:
+  - {id: f-login, source: user, target: login, name: "POST /auth/login", protocol: HTTPS, encrypted: true, public: true}
+  - {id: f-user-api, source: user, target: api, name: "API calls + bearer JWT", protocol: HTTPS, encrypted: true, public: true}
+  - {id: f-admin-api, source: admin, target: api, name: "Admin calls + bearer JWT", protocol: HTTPS, encrypted: true, public: true}
+  - {id: f-api-db, source: api, target: db, name: JDBC, protocol: PostgreSQL wire, encrypted: false, public: false}
+  - {id: f-login-db, source: login, target: db, name: "User lookup", protocol: PostgreSQL wire, encrypted: false, public: false}
+  - {id: f-api-bucket, source: api, target: bucket, name: "Statement export (planned)", protocol: HTTPS, encrypted: true, public: false}
+  - {id: f-dev-ci, source: developer, target: ci, name: "Pull request", protocol: HTTPS, encrypted: true, public: true}
+
+boundaries:
+  - {id: b-internet, name: "Internet / client boundary", source: {x: 250, y: 0}, target: {x: 250, y: 470}}
+  - {id: b-data, name: "Data tier boundary", source: {x: 580, y: 120}, target: {x: 580, y: 480}}
+
+threats:
+  # ------------------------------------------------------------------ Spoofing
+  - id: T01
+    element: api
+    stride: Spoofing
+    severity: High
+    title: Forged access token
+    description: An attacker signs their own JWT, or edits the payload of a real one, to impersonate any user.
+    status: mitigated
+    control: The decoder accepts only RS256 signatures verifiable with the configured public key (JwtConfig).
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#tokenSignedWithAttackerKeyIsRejected
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#tamperedPayloadIsRejected
+
+  - id: T02
+    element: api
+    stride: Spoofing
+    severity: High
+    title: Algorithm confusion, alg none or guessable HMAC secret
+    description: An attacker sends a token with alg none, or HS256 signed with a guessable secret or with the public key bytes as the HMAC secret (CWE-347, CWE-321).
+    status: mitigated
+    control: The decoder is pinned to RS256. There is no shared secret anywhere; dev keys are generated in memory.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#unsignedAlgNoneTokenIsRejected
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#hs256TokenWithGuessableSecretIsRejected
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#algorithmConfusionWithPublicKeyAsHmacSecretIsRejected
+
+  - id: T03
+    element: api
+    stride: Spoofing
+    severity: High
+    title: Token issued for another API accepted
+    description: A valid token from the same issuer but meant for a different service is replayed here (CWE-287).
+    status: mitigated
+    control: The aud claim must contain this API's audience; tokens without aud are rejected.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#tokenForAnotherAudienceIsRejected
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#tokenWithoutAudienceIsRejected
+
+  - id: T04
+    element: api
+    stride: Spoofing
+    severity: Medium
+    title: Token from an untrusted issuer
+    description: A token minted by another identity provider is presented.
+    status: mitigated
+    control: The iss claim must equal the configured issuer.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#tokenFromAnotherIssuerIsRejected
+
+  - id: T05
+    element: f-user-api
+    stride: Spoofing
+    severity: Medium
+    title: Replay of an old or non-expiring token
+    description: A leaked token is reused long after it was issued.
+    status: mitigated
+    control: exp is mandatory and checked with 30s clock skew; tokens live 15 minutes.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#expiredTokenIsRejected
+      - app/src/test/java/dev/authguard/ledger/security/JwtValidationIT.java#tokenWithoutExpiryIsRejected
+
+  - id: T06
+    element: f-user-api
+    stride: Spoofing
+    severity: Low
+    title: Stolen token used before it expires
+    description: A token stolen from a client works until its exp, because there is no revocation list.
+    status: accepted
+    reason: Stateless resource-server design. The 15 minute lifetime bounds the window; revocation would need token introspection against the identity provider.
+    verified_by: []
+
+  - id: T07
+    element: login
+    stride: Spoofing
+    severity: High
+    title: Password brute force and credential stuffing
+    description: An attacker tries many passwords for one user, or one password for many users (CWE-307).
+    status: mitigated
+    control: LoginRateLimiter blocks after 5 failures per username or 20 per client address per minute, before the password is checked. bcrypt slows offline cracking.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/devauth/LoginIT.java#repeatedFailuresAreRateLimited
+      - app/src/test/java/dev/authguard/ledger/devauth/LoginIT.java#correctPasswordIsAlsoBlockedDuringLockout
+      - app/src/test/java/dev/authguard/ledger/security/LoginRateLimiterTest.java#blocksAClientSprayingManyUsernames
+
+  - id: T08
+    element: login
+    stride: Information disclosure
+    severity: Low
+    title: Username enumeration through login responses
+    description: Different responses or timings for unknown users and wrong passwords reveal which usernames exist (CWE-204).
+    status: mitigated
+    control: Identical status and body for both cases; unknown users are checked against a dummy bcrypt hash so the work done is the same. Timing equality is by design, not measured by a test.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/devauth/LoginIT.java#wrongPasswordAndUnknownUserLookTheSame
+
+  - id: T09
+    element: login
+    stride: Elevation of privilege
+    severity: High
+    title: Dev login endpoint reachable in production
+    description: The password login and its signing key, meant for local use, are exposed in a deployed environment.
+    status: mitigated
+    control: DevAuthController, DevTokenService and DevJwtKeys are @Profile("dev","test"). Without those profiles the app requires an external public key and has no signing key at all.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/security/ProdProfileIT.java#loginEndpointDoesNotExist
+      - app/src/test/java/dev/authguard/ledger/security/ProdProfileIT.java#devTokenIssuerIsNotInTheContext
+      - app/src/test/java/dev/authguard/ledger/security/PemJwtVerificationKeyTest.java#missingKeyLocationFailsStartup
+
+  # ------------------------------------------------------------------ Tampering
+  - id: T10
+    element: api
+    stride: Tampering
+    severity: High
+    title: Moving money out of another user's account
+    description: A user withdraws from or transfers out of an account they do not own by changing an id in the request (CWE-639).
+    status: mitigated
+    control: Every request-supplied account id is resolved through OwnershipGuard, which returns only accounts owned by the caller.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#otherUserCannotWithdrawFromForeignAccount
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#transferFromForeignAccountIsRejected
+
+  - id: T11
+    element: f-api-db
+    stride: Tampering
+    severity: High
+    title: SQL injection in transaction search
+    description: Search text is used to change the SQL statement and read or modify other users' data (CWE-89).
+    status: mitigated
+    control: The native query binds all input as parameters; LIKE wildcards are escaped so input is matched literally.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/TransactionFlowIT.java#searchIsNotInjectable
+      - app/src/test/java/dev/authguard/ledger/api/TransactionFlowIT.java#searchWildcardsMatchLiterally
+      - app/src/test/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImplTest.java#escapesLikeWildcardsAndTheEscapeCharacter
+
+  - id: T12
+    element: db
+    stride: Tampering
+    severity: High
+    title: Double spend through concurrent withdrawals
+    description: Parallel requests each see the old balance and together overdraw the account (CWE-362).
+    status: mitigated
+    control: Balance changes take a row lock (SELECT ... FOR UPDATE) in id order; a CHECK (balance >= 0) constraint is the database backstop.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/service/ConcurrentWithdrawalIT.java#concurrentWithdrawalsNeverOverdraw
+
+  - id: T13
+    element: api
+    stride: Tampering
+    severity: Medium
+    title: Negative or malformed amounts
+    description: A negative transfer amount pulls money from the destination, or a huge number breaks arithmetic.
+    status: mitigated
+    control: Bean Validation requires positive amounts with at most 2 decimals and 15 integer digits; overdrafts are refused.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/TransactionFlowIT.java#nonPositiveOrMalformedAmountsAreRejected
+      - app/src/test/java/dev/authguard/ledger/api/TransactionFlowIT.java#negativeTransferCannotPullMoneyFromDestination
+      - app/src/test/java/dev/authguard/ledger/api/TransactionFlowIT.java#overdraftIsRefused
+
+  - id: T14
+    element: ci
+    stride: Tampering
+    severity: High
+    title: Vulnerable or malicious dependency
+    description: A dependency with a known critical vulnerability, or a compromised package, ships in the build (CWE-1395).
+    status: mitigated
+    control: Versions are managed by the Spring Boot BOM; container base images are pinned by digest and checked by scripts/check-pins.sh.
+    verified_by: []
+    pending: "Phase 6: Trivy SCA and image scan gate in CI"
+
+  # ------------------------------------------------------------------ Repudiation
+  - id: T15
+    element: api
+    stride: Repudiation
+    severity: Low
+    title: User disputes a transfer they made
+    description: Without a reliable record, a user can deny having initiated a transfer.
+    status: accepted
+    reason: Ledger entries are append-only (no update or delete endpoints, no setters) and timestamped by the database, but they do not record the acting user or request id, and there is no tamper-evident audit log. Acceptable for this sample; a production system would add both.
+    verified_by: []
+
+  # ------------------------------------------------------------------ Information disclosure
+  - id: T16
+    element: api
+    stride: Information disclosure
+    severity: High
+    title: Reading another user's account (IDOR)
+    description: A user reads another user's account or its transactions by changing the id in the URL (CWE-639).
+    status: mitigated
+    control: OwnershipGuard on every id-based load; foreign accounts return 404.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#otherUserCannotReadForeignAccount
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#otherUserCannotListForeignAccountTransactions
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#accountListContainsOnlyOwnAccounts
+
+  - id: T17
+    element: api
+    stride: Information disclosure
+    severity: High
+    title: Query parameter widens a list to other users' data
+    description: The accountId filter on /api/transactions is used to read another user's transactions (CWE-639).
+    status: mitigated
+    control: The filter goes through OwnershipGuard; without it the query is scoped to the caller's own accounts.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#transactionFilterCannotReachForeignAccount
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#transactionListContainsOnlyOwnTransactions
+
+  - id: T18
+    element: api
+    stride: Information disclosure
+    severity: Low
+    title: Probing which account ids exist
+    description: Different responses for "exists but not yours" and "does not exist" let an attacker map valid ids.
+    status: mitigated
+    control: Both cases return the same 404 problem response.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#foreignAndNonexistentAccountsAreIndistinguishable
+
+  - id: T19
+    element: db
+    stride: Information disclosure
+    severity: Low
+    title: Sequential, guessable ids
+    description: Account and user ids are sequential integers, so valid ids are easy to guess.
+    status: accepted
+    reason: Ids are not secrets; authorization is enforced per object (T16, T18). Transfers by design reveal whether a destination id exists.
+    verified_by: []
+
+  - id: T20
+    element: api
+    stride: Information disclosure
+    severity: Medium
+    title: Stack traces and internals in error responses
+    description: Exception messages, class names, SQL or stack traces reach the client (CWE-209).
+    status: mitigated
+    control: ApiExceptionHandler returns fixed RFC 9457 problem details; server.error.include-* are off; details go to the server log only.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/ErrorHandlingIT.java#malformedJsonGivesBadRequestWithoutInternals
+      - app/src/test/java/dev/authguard/ledger/api/ErrorHandlingIT.java#typeMismatchGivesBadRequestWithoutInternals
+      - app/src/test/java/dev/authguard/ledger/api/ErrorHandlingIT.java#validationFailureGivesBadRequestWithoutInternals
+
+  - id: T21
+    element: api
+    stride: Information disclosure
+    severity: High
+    title: Actuator exposes environment, heap or configuration
+    description: Management endpoints leak secrets from the environment or a heap dump (CWE-200).
+    status: mitigated
+    control: Only /actuator/health is exposed, without details; everything else is not mapped.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/ActuatorExposureIT.java#sensitiveEndpointsAreNotReachableEvenByAdmin
+      - app/src/test/java/dev/authguard/ledger/api/ActuatorExposureIT.java#healthIsPublicAndTerse
+
+  - id: T22
+    element: ci
+    stride: Information disclosure
+    severity: High
+    title: Secrets committed to the repository
+    description: A signing key, cloud key or password is committed and leaks with the source (CWE-798).
+    status: mitigated
+    control: No signing secret exists (dev keys are generated in memory, production uses a public key only). Local database password is a documented default for a localhost-only stack.
+    verified_by: []
+    pending: "Phase 6: Gitleaks secret scan gate in CI"
+
+  - id: T23
+    element: bucket
+    stride: Information disclosure
+    severity: High
+    title: Publicly readable statements bucket
+    description: Bucket policy or ACLs expose customer statements to the internet (CWE-732).
+    status: mitigated
+    control: Public access block on both buckets, BucketOwnerEnforced ownership, TLS-only and KMS-only bucket policy, customer managed key with rotation.
+    verified_by: []
+    pending: "Phase 6: Checkov IaC scan gate in CI (terraform validate only checks syntax)"
+
+  - id: T24
+    element: f-api-db
+    stride: Information disclosure
+    severity: Low
+    title: Database traffic and credentials on the local network
+    description: The JDBC connection is unencrypted and the local password is a fixed default.
+    status: accepted
+    reason: Local Docker Compose only; the database port is not published to the host. A deployment would use TLS to a managed database and injected credentials.
+    verified_by: []
+
+  - id: T25
+    element: f-user-api
+    stride: Information disclosure
+    severity: Medium
+    title: Token sniffed in transit
+    description: Bearer tokens sent over plain HTTP are captured on the network.
+    status: accepted
+    reason: The local stack serves HTTP bound to 127.0.0.1 only. TLS termination belongs to the deployment platform, which is out of scope for this repo.
+    verified_by: []
+
+  # ------------------------------------------------------------------ Denial of service
+  - id: T26
+    element: api
+    stride: Denial of service
+    severity: Medium
+    title: Unbounded page size
+    description: A client requests millions of rows in one page and exhausts memory or the database.
+    status: mitigated
+    control: page >= 0 and 1 <= size <= 100 are validated; search results are capped at 50.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/TransactionFlowIT.java#pageParametersAreBounded
+
+  - id: T27
+    element: login
+    stride: Denial of service
+    severity: Low
+    title: Distributed login flood
+    description: Many source addresses each stay under the per-client limit while flooding the login endpoint with bcrypt work.
+    status: accepted
+    reason: The limiter is in-memory and per instance; volumetric protection belongs to an API gateway or WAF in front of the service. The endpoint only exists in dev/test.
+    verified_by: []
+
+  # ------------------------------------------------------------------ Elevation of privilege
+  - id: T28
+    element: api
+    stride: Elevation of privilege
+    severity: High
+    title: User calls admin functions
+    description: A USER token reaches /api/admin endpoints, for example to list all users or change roles (CWE-862).
+    status: mitigated
+    control: Three layers. URL rule hasRole(ADMIN) on /api/admin/**, @PreAuthorize on every controller method, @PreAuthorize on admin service methods.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/AdminAuthorizationIT.java#userIsForbiddenFromAdminReads
+      - app/src/test/java/dev/authguard/ledger/api/AdminAuthorizationIT.java#userCannotChangeRoles
+      - app/src/test/java/dev/authguard/ledger/api/AdminAuthorizationIT.java#anonymousIsUnauthorizedOnAdminReads
+
+  - id: T29
+    element: api
+    stride: Elevation of privilege
+    severity: High
+    title: Role taken from a client-controlled header
+    description: Authorization trusts a header such as X-User-Role instead of the signed token (CWE-807).
+    status: mitigated
+    control: Authorities come only from the signed roles claim (JwtConfig); no code reads role headers.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/AdminAuthorizationIT.java#roleHeadersFromClientAreIgnored
+      - app/src/test/java/dev/authguard/ledger/api/AdminAuthorizationIT.java#roleHeaderDoesNotHelpOnRoleChangeEither
+
+  - id: T30
+    element: api
+    stride: Elevation of privilege
+    severity: High
+    title: Mass assignment of role or owner
+    description: Extra JSON fields such as role or ownerId are bound onto entities (CWE-915).
+    status: mitigated
+    control: Requests bind to records that list only writable fields; entities never bind from requests; the owner is always the caller.
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/api/ProfileIT.java#profileUpdateCannotEscalateRole
+      - app/src/test/java/dev/authguard/ledger/api/AccountAuthorizationIT.java#newAccountAlwaysBelongsToCallerEvenIfBodyNamesAnotherOwner
+
+  - id: T31
+    element: api
+    stride: Elevation of privilege
+    severity: Low
+    title: Demoted admin keeps admin rights until token expiry
+    description: Roles are read from the token, so a role change takes effect only when the user's current token expires.
+    status: accepted
+    reason: Standard for stateless resource servers; bounded by the 15 minute token lifetime.
+    verified_by: []
+
+  - id: T32
+    element: api
+    stride: Elevation of privilege
+    severity: Medium
+    title: Container compromise escalates to the host
+    description: A process running as root with full capabilities widens the impact of any code execution bug (CWE-250).
+    status: mitigated
+    control: Image runs as uid 10001; the jar is root-owned and read-only; Compose sets a read-only root filesystem, drops all capabilities and sets no-new-privileges.
+    verified_by: []
+    pending: "Phase 6: Trivy/Checkov Dockerfile checks in CI (verified manually in Phase 1)"

@@ -34,10 +34,27 @@ else
     export AUTHGUARD_CACHE="$AUTHGUARD_ROOT/.cache"
 fi
 
+# Testcontainers does not follow Docker CLI contexts, so hand it the active context's socket.
+# Works for Colima, Docker Desktop and plain Linux (CI) alike. An explicit DOCKER_HOST wins.
+if [ -z "${DOCKER_HOST:-}" ] && command -v docker >/dev/null 2>&1; then
+    AUTHGUARD_DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)"
+    if [ -n "$AUTHGUARD_DOCKER_HOST" ]; then
+        export DOCKER_HOST="$AUTHGUARD_DOCKER_HOST"
+    fi
+fi
+# Colima's socket lives on the macOS side; inside the VM, containers (Testcontainers' Ryuk
+# cleanup container) must mount the VM's own socket path instead.
+case "${DOCKER_HOST:-}" in
+    *colima*) export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE="/var/run/docker.sock" ;;
+esac
+
 # Python tooling for benchmark/ (uv, pip). The virtualenv itself is benchmark/.venv (gitignored).
 export UV_CACHE_DIR="$AUTHGUARD_CACHE/uv"
 export UV_PYTHON_INSTALL_DIR="$AUTHGUARD_CACHE/uv-python"
 export PIP_CACHE_DIR="$AUTHGUARD_CACHE/pip"
+
+# Terraform provider binaries (the AWS provider is large); shared across terraform init runs.
+export TF_PLUGIN_CACHE_DIR="$AUTHGUARD_CACHE/terraform-plugins"
 
 # Scanner caches, bind-mounted into the pinned scanner containers (images.env).
 export TRIVY_CACHE_HOST_DIR="$AUTHGUARD_CACHE/trivy"

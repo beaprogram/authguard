@@ -1,0 +1,1126 @@
+{
+  "version": "2.0",
+  "summary": {
+    "title": "ledger-api STRIDE threat model",
+    "owner": "AuthGuard project",
+    "description": "Threat model for ledger-api, a Spring Boot REST service for users, accounts and transactions protected by JWT bearer tokens. Scope: the API, its dev-only token issuer, PostgreSQL, the statements bucket from infra/terraform, and the build pipeline.",
+    "id": 0
+  },
+  "detail": {
+    "contributors": [
+      {
+        "name": "AuthGuard project"
+      }
+    ],
+    "diagrams": [
+      {
+        "id": 0,
+        "title": "ledger-api data flow",
+        "diagramType": "STRIDE",
+        "placeholder": "New STRIDE diagram description",
+        "thumbnail": "./public/content/images/thumbnail.stride.jpg",
+        "version": "2.0",
+        "cells": [
+          {
+            "position": {
+              "x": 40,
+              "y": 60
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "API client\n(USER role)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "actor",
+            "zIndex": 1,
+            "id": "d748e427-7a48-558b-bd8f-8a8e29126f68",
+            "data": {
+              "name": "API client\n(USER role)",
+              "description": "An authenticated end user calling the API with a bearer token.",
+              "type": "tm.Actor",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 300
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Administrator\n(ADMIN role)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "actor",
+            "zIndex": 2,
+            "id": "0ad16470-eaac-5c6e-a0c9-fff3e4ee7c1e",
+            "data": {
+              "name": "Administrator\n(ADMIN role)",
+              "description": "Operator who manages users and views all accounts.",
+              "type": "tm.Actor",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 40,
+              "y": 520
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Developer"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "actor",
+            "zIndex": 3,
+            "id": "8788daaf-b91f-5061-9dfd-0337d594ced6",
+            "data": {
+              "name": "Developer",
+              "description": "Pushes code and opens pull requests.",
+              "type": "tm.Actor",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [],
+              "hasOpenThreats": false,
+              "providesAuthentication": false
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 40
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "Dev token issuer\n/auth/login"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "process",
+            "zIndex": 4,
+            "id": "97aa6486-18da-5aee-8321-a79326b0ad1f",
+            "data": {
+              "name": "Dev token issuer\n/auth/login",
+              "description": "DEV/TEST profile only. Checks bcrypt passwords and mints RS256 tokens from an in-memory key.",
+              "type": "tm.Process",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "355be398-bcde-5496-bd26-43a36fec80b9",
+                  "number": 7,
+                  "title": "T07 Password brute force and credential stuffing",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "An attacker tries many passwords for one user, or one password for many users (CWE-307).",
+                  "mitigation": "LoginRateLimiter blocks after 5 failures per username or 20 per client address per minute, before the password is checked. bcrypt slows offline cracking. Verified by: LoginIT.java#repeatedFailuresAreRateLimited, LoginIT.java#correctPasswordIsAlsoBlockedDuringLockout, LoginRateLimiterTest.java#blocksAClientSprayingManyUsernames."
+                },
+                {
+                  "id": "d855c4e1-5a04-596e-ac8b-0487a84eb3c1",
+                  "number": 8,
+                  "title": "T08 Username enumeration through login responses",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Different responses or timings for unknown users and wrong passwords reveal which usernames exist (CWE-204).",
+                  "mitigation": "Identical status and body for both cases; unknown users are checked against a dummy bcrypt hash so the work done is the same. Timing equality is by design, not measured by a test. Verified by: LoginIT.java#wrongPasswordAndUnknownUserLookTheSame."
+                },
+                {
+                  "id": "0600fdf2-90b6-50df-8d30-c8723505f07a",
+                  "number": 9,
+                  "title": "T09 Dev login endpoint reachable in production",
+                  "type": "Elevation of privilege",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "The password login and its signing key, meant for local use, are exposed in a deployed environment.",
+                  "mitigation": "DevAuthController, DevTokenService and DevJwtKeys are @Profile(\"dev\",\"test\"). Without those profiles the app requires an external public key and has no signing key at all. Verified by: ProdProfileIT.java#loginEndpointDoesNotExist, ProdProfileIT.java#devTokenIssuerIsNotInTheContext, PemJwtVerificationKeyTest.java#missingKeyLocationFailsStartup."
+                },
+                {
+                  "id": "361d25c2-b83f-505b-b286-aa30fc32df29",
+                  "number": 27,
+                  "title": "T27 Distributed login flood",
+                  "type": "Denial of service",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "Many source addresses each stay under the per-client limit while flooding the login endpoint with bcrypt work.",
+                  "mitigation": "Accepted risk: The limiter is in-memory and per instance; volumetric protection belongs to an API gateway or WAF in front of the service. The endpoint only exists in dev/test."
+                }
+              ],
+              "hasOpenThreats": true,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 250
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "ledger-api"
+              },
+              "body": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "process",
+            "zIndex": 5,
+            "id": "c123da1b-3e6c-5b0b-8e3d-ef023f00df7c",
+            "data": {
+              "name": "ledger-api",
+              "description": "Spring Boot 4 resource server. Controllers, services with OwnershipGuard, repositories.",
+              "type": "tm.Process",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "0932503f-bb6c-5d3a-a2cd-6d3c065fd877",
+                  "number": 1,
+                  "title": "T01 Forged access token",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "An attacker signs their own JWT, or edits the payload of a real one, to impersonate any user.",
+                  "mitigation": "The decoder accepts only RS256 signatures verifiable with the configured public key (JwtConfig). Verified by: JwtValidationIT.java#tokenSignedWithAttackerKeyIsRejected, JwtValidationIT.java#tamperedPayloadIsRejected."
+                },
+                {
+                  "id": "945362b3-326a-57ee-b49d-961a6236a70b",
+                  "number": 2,
+                  "title": "T02 Algorithm confusion, alg none or guessable HMAC secret",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "An attacker sends a token with alg none, or HS256 signed with a guessable secret or with the public key bytes as the HMAC secret (CWE-347, CWE-321).",
+                  "mitigation": "The decoder is pinned to RS256. There is no shared secret anywhere; dev keys are generated in memory. Verified by: JwtValidationIT.java#unsignedAlgNoneTokenIsRejected, JwtValidationIT.java#hs256TokenWithGuessableSecretIsRejected, JwtValidationIT.java#algorithmConfusionWithPublicKeyAsHmacSecretIsRejected."
+                },
+                {
+                  "id": "3909bcac-3c13-5e96-b287-4ccb82d743f0",
+                  "number": 3,
+                  "title": "T03 Token issued for another API accepted",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A valid token from the same issuer but meant for a different service is replayed here (CWE-287).",
+                  "mitigation": "The aud claim must contain this API's audience; tokens without aud are rejected. Verified by: JwtValidationIT.java#tokenForAnotherAudienceIsRejected, JwtValidationIT.java#tokenWithoutAudienceIsRejected."
+                },
+                {
+                  "id": "ece43afc-3714-5ba5-9412-c3bd8640b406",
+                  "number": 4,
+                  "title": "T04 Token from an untrusted issuer",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A token minted by another identity provider is presented.",
+                  "mitigation": "The iss claim must equal the configured issuer. Verified by: JwtValidationIT.java#tokenFromAnotherIssuerIsRejected."
+                },
+                {
+                  "id": "ce279ce5-21b5-5b4d-9ca0-bf875bd36b2e",
+                  "number": 10,
+                  "title": "T10 Moving money out of another user's account",
+                  "type": "Tampering",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A user withdraws from or transfers out of an account they do not own by changing an id in the request (CWE-639).",
+                  "mitigation": "Every request-supplied account id is resolved through OwnershipGuard, which returns only accounts owned by the caller. Verified by: AccountAuthorizationIT.java#otherUserCannotWithdrawFromForeignAccount, AccountAuthorizationIT.java#transferFromForeignAccountIsRejected."
+                },
+                {
+                  "id": "60d1a8da-09f8-5354-8873-6b4f52517fcd",
+                  "number": 13,
+                  "title": "T13 Negative or malformed amounts",
+                  "type": "Tampering",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A negative transfer amount pulls money from the destination, or a huge number breaks arithmetic.",
+                  "mitigation": "Bean Validation requires positive amounts with at most 2 decimals and 15 integer digits; overdrafts are refused. Verified by: TransactionFlowIT.java#nonPositiveOrMalformedAmountsAreRejected, TransactionFlowIT.java#negativeTransferCannotPullMoneyFromDestination, TransactionFlowIT.java#overdraftIsRefused."
+                },
+                {
+                  "id": "18d92957-0ac4-5169-847c-c6ac3062d9c9",
+                  "number": 15,
+                  "title": "T15 User disputes a transfer they made",
+                  "type": "Repudiation",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "Without a reliable record, a user can deny having initiated a transfer.",
+                  "mitigation": "Accepted risk: Ledger entries are append-only (no update or delete endpoints, no setters) and timestamped by the database, but they do not record the acting user or request id, and there is no tamper-evident audit log. Acceptable for this sample; a production system would add both."
+                },
+                {
+                  "id": "502fb06f-8e4e-5c00-a168-da86287a2778",
+                  "number": 16,
+                  "title": "T16 Reading another user's account (IDOR)",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A user reads another user's account or its transactions by changing the id in the URL (CWE-639).",
+                  "mitigation": "OwnershipGuard on every id-based load; foreign accounts return 404. Verified by: AccountAuthorizationIT.java#otherUserCannotReadForeignAccount, AccountAuthorizationIT.java#otherUserCannotListForeignAccountTransactions, AccountAuthorizationIT.java#accountListContainsOnlyOwnAccounts."
+                },
+                {
+                  "id": "eb0d9254-09e8-5e3d-a123-64e029861927",
+                  "number": 17,
+                  "title": "T17 Query parameter widens a list to other users' data",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "The accountId filter on /api/transactions is used to read another user's transactions (CWE-639).",
+                  "mitigation": "The filter goes through OwnershipGuard; without it the query is scoped to the caller's own accounts. Verified by: AccountAuthorizationIT.java#transactionFilterCannotReachForeignAccount, AccountAuthorizationIT.java#transactionListContainsOnlyOwnTransactions."
+                },
+                {
+                  "id": "d9670991-afb7-59e5-8399-5d4296beea2d",
+                  "number": 18,
+                  "title": "T18 Probing which account ids exist",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Different responses for \"exists but not yours\" and \"does not exist\" let an attacker map valid ids.",
+                  "mitigation": "Both cases return the same 404 problem response. Verified by: AccountAuthorizationIT.java#foreignAndNonexistentAccountsAreIndistinguishable."
+                },
+                {
+                  "id": "a3c24731-a755-5329-bfb8-ad835c9a4f3d",
+                  "number": 20,
+                  "title": "T20 Stack traces and internals in error responses",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Exception messages, class names, SQL or stack traces reach the client (CWE-209).",
+                  "mitigation": "ApiExceptionHandler returns fixed RFC 9457 problem details; server.error.include-* are off; details go to the server log only. Verified by: ErrorHandlingIT.java#malformedJsonGivesBadRequestWithoutInternals, ErrorHandlingIT.java#typeMismatchGivesBadRequestWithoutInternals, ErrorHandlingIT.java#validationFailureGivesBadRequestWithoutInternals."
+                },
+                {
+                  "id": "f6f15460-b71b-5d04-a605-f25375e5366f",
+                  "number": 21,
+                  "title": "T21 Actuator exposes environment, heap or configuration",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Management endpoints leak secrets from the environment or a heap dump (CWE-200).",
+                  "mitigation": "Only /actuator/health is exposed, without details; everything else is not mapped. Verified by: ActuatorExposureIT.java#sensitiveEndpointsAreNotReachableEvenByAdmin, ActuatorExposureIT.java#healthIsPublicAndTerse."
+                },
+                {
+                  "id": "06ea02b2-e8c7-5f7f-9a11-646e83693198",
+                  "number": 26,
+                  "title": "T26 Unbounded page size",
+                  "type": "Denial of service",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A client requests millions of rows in one page and exhausts memory or the database.",
+                  "mitigation": "page >= 0 and 1 <= size <= 100 are validated; search results are capped at 50. Verified by: TransactionFlowIT.java#pageParametersAreBounded."
+                },
+                {
+                  "id": "aa102030-56c6-50d0-8303-04819fb688cf",
+                  "number": 28,
+                  "title": "T28 User calls admin functions",
+                  "type": "Elevation of privilege",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A USER token reaches /api/admin endpoints, for example to list all users or change roles (CWE-862).",
+                  "mitigation": "Three layers. URL rule hasRole(ADMIN) on /api/admin/**, @PreAuthorize on every controller method, @PreAuthorize on admin service methods. Verified by: AdminAuthorizationIT.java#userIsForbiddenFromAdminReads, AdminAuthorizationIT.java#userCannotChangeRoles, AdminAuthorizationIT.java#anonymousIsUnauthorizedOnAdminReads."
+                },
+                {
+                  "id": "c5064c0f-6b12-55a9-8c72-8d4fa070f239",
+                  "number": 29,
+                  "title": "T29 Role taken from a client-controlled header",
+                  "type": "Elevation of privilege",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Authorization trusts a header such as X-User-Role instead of the signed token (CWE-807).",
+                  "mitigation": "Authorities come only from the signed roles claim (JwtConfig); no code reads role headers. Verified by: AdminAuthorizationIT.java#roleHeadersFromClientAreIgnored, AdminAuthorizationIT.java#roleHeaderDoesNotHelpOnRoleChangeEither."
+                },
+                {
+                  "id": "e84f1298-0dfe-54ec-924b-a56e5780ffab",
+                  "number": 30,
+                  "title": "T30 Mass assignment of role or owner",
+                  "type": "Elevation of privilege",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Extra JSON fields such as role or ownerId are bound onto entities (CWE-915).",
+                  "mitigation": "Requests bind to records that list only writable fields; entities never bind from requests; the owner is always the caller. Verified by: ProfileIT.java#profileUpdateCannotEscalateRole, AccountAuthorizationIT.java#newAccountAlwaysBelongsToCallerEvenIfBodyNamesAnotherOwner."
+                },
+                {
+                  "id": "5e5eadea-dc36-586e-b96e-1d620ce1ed6f",
+                  "number": 31,
+                  "title": "T31 Demoted admin keeps admin rights until token expiry",
+                  "type": "Elevation of privilege",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "Roles are read from the token, so a role change takes effect only when the user's current token expires.",
+                  "mitigation": "Accepted risk: Standard for stateless resource servers; bounded by the 15 minute token lifetime."
+                },
+                {
+                  "id": "3c166b05-5d5e-5aac-a3e6-11ce2e8e600b",
+                  "number": 32,
+                  "title": "T32 Container compromise escalates to the host",
+                  "type": "Elevation of privilege",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A process running as root with full capabilities widens the impact of any code execution bug (CWE-250).",
+                  "mitigation": "Image runs as uid 10001; the jar is root-owned and read-only; Compose sets a read-only root filesystem, drops all capabilities and sets no-new-privileges. Verification pending: Phase 6: Trivy/Checkov Dockerfile checks in CI (verified manually in Phase 1)."
+                }
+              ],
+              "hasOpenThreats": true,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 330,
+              "y": 500
+            },
+            "size": {
+              "width": 120,
+              "height": 120
+            },
+            "attrs": {
+              "text": {
+                "text": "CI pipeline\n(GitHub Actions)"
+              },
+              "body": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "process",
+            "zIndex": 6,
+            "id": "64a5dcc2-5281-555d-b361-a372b4794533",
+            "data": {
+              "name": "CI pipeline\n(GitHub Actions)",
+              "description": "Builds, tests and scans every pull request (Phase 6).",
+              "type": "tm.Process",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "6b53a8d5-cf34-5b24-a65d-41d4a4d2f688",
+                  "number": 14,
+                  "title": "T14 Vulnerable or malicious dependency",
+                  "type": "Tampering",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A dependency with a known critical vulnerability, or a compromised package, ships in the build (CWE-1395).",
+                  "mitigation": "Versions are managed by the Spring Boot BOM; container base images are pinned by digest and checked by scripts/check-pins.sh. Verification pending: Phase 6: Trivy SCA and image scan gate in CI."
+                },
+                {
+                  "id": "016c02ed-0534-5ae7-939f-2f7e107681c0",
+                  "number": 22,
+                  "title": "T22 Secrets committed to the repository",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A signing key, cloud key or password is committed and leaks with the source (CWE-798).",
+                  "mitigation": "No signing secret exists (dev keys are generated in memory, production uses a public key only). Local database password is a documented default for a localhost-only stack. Verification pending: Phase 6: Gitleaks secret scan gate in CI."
+                }
+              ],
+              "hasOpenThreats": false,
+              "handlesCardPayment": false,
+              "handlesGoodsOrServices": false,
+              "isWebApplication": true,
+              "privilegeLevel": ""
+            }
+          },
+          {
+            "position": {
+              "x": 640,
+              "y": 180
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "PostgreSQL"
+              },
+              "topLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": ""
+              },
+              "bottomLine": {
+                "stroke": "red",
+                "strokeWidth": 3,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "store",
+            "zIndex": 7,
+            "id": "a4af4d7d-afd2-5b55-bd70-9e7d7e9a8858",
+            "data": {
+              "name": "PostgreSQL",
+              "description": "Users (bcrypt hashes), accounts, append-only ledger entries.",
+              "type": "tm.Store",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "b39a12dd-b410-5a41-8ae0-2b63dbb5f11b",
+                  "number": 12,
+                  "title": "T12 Double spend through concurrent withdrawals",
+                  "type": "Tampering",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Parallel requests each see the old balance and together overdraw the account (CWE-362).",
+                  "mitigation": "Balance changes take a row lock (SELECT ... FOR UPDATE) in id order; a CHECK (balance >= 0) constraint is the database backstop. Verified by: ConcurrentWithdrawalIT.java#concurrentWithdrawalsNeverOverdraw."
+                },
+                {
+                  "id": "b21210a3-7d94-56ef-a0f4-5b1daf0bca9a",
+                  "number": 19,
+                  "title": "T19 Sequential, guessable ids",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "Account and user ids are sequential integers, so valid ids are easy to guess.",
+                  "mitigation": "Accepted risk: Ids are not secrets; authorization is enforced per object (T16, T18). Transfers by design reveal whether a destination id exists."
+                }
+              ],
+              "hasOpenThreats": true,
+              "isALog": false,
+              "storesCredentials": true,
+              "isEncrypted": false,
+              "isSigned": false
+            }
+          },
+          {
+            "position": {
+              "x": 640,
+              "y": 380
+            },
+            "size": {
+              "width": 160,
+              "height": 80
+            },
+            "attrs": {
+              "text": {
+                "text": "Statements bucket\n(S3, Terraform)"
+              },
+              "topLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": ""
+              },
+              "bottomLine": {
+                "stroke": "#333333",
+                "strokeWidth": 1.5,
+                "strokeDasharray": ""
+              }
+            },
+            "shape": "store",
+            "zIndex": 8,
+            "id": "1784106c-276b-5417-b609-84b603abd176",
+            "data": {
+              "name": "Statements bucket\n(S3, Terraform)",
+              "description": "Provisioned by infra/terraform for statement exports. Not yet written to by application code.",
+              "type": "tm.Store",
+              "isTrustBoundary": false,
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "threats": [
+                {
+                  "id": "da0a09b2-af73-501e-8d38-f3e37135d636",
+                  "number": 23,
+                  "title": "T23 Publicly readable statements bucket",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Bucket policy or ACLs expose customer statements to the internet (CWE-732).",
+                  "mitigation": "Public access block on both buckets, BucketOwnerEnforced ownership, TLS-only and KMS-only bucket policy, customer managed key with rotation. Verification pending: Phase 6: Checkov IaC scan gate in CI (terraform validate only checks syntax)."
+                }
+              ],
+              "hasOpenThreats": false,
+              "isALog": false,
+              "storesCredentials": false,
+              "isEncrypted": true,
+              "isSigned": false
+            }
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 9,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "POST /auth/login",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "isTrustBoundary": false,
+              "threats": []
+            },
+            "id": "e9aee56b-d135-535b-8bd0-b8c3c6efa1f3",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "POST /auth/login (HTTPS)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "d748e427-7a48-558b-bd8f-8a8e29126f68"
+            },
+            "target": {
+              "cell": "97aa6486-18da-5aee-8321-a79326b0ad1f"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 10,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "API calls + bearer JWT",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": true,
+              "isTrustBoundary": false,
+              "threats": [
+                {
+                  "id": "58af85dd-3143-503a-adaf-d1d5a35cd8b6",
+                  "number": 5,
+                  "title": "T05 Replay of an old or non-expiring token",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "A leaked token is reused long after it was issued.",
+                  "mitigation": "exp is mandatory and checked with 30s clock skew; tokens live 15 minutes. Verified by: JwtValidationIT.java#expiredTokenIsRejected, JwtValidationIT.java#tokenWithoutExpiryIsRejected."
+                },
+                {
+                  "id": "81e61ac3-dddb-5d86-982e-505e288f2b7d",
+                  "number": 6,
+                  "title": "T06 Stolen token used before it expires",
+                  "type": "Spoofing",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "A token stolen from a client works until its exp, because there is no revocation list.",
+                  "mitigation": "Accepted risk: Stateless resource-server design. The 15 minute lifetime bounds the window; revocation would need token introspection against the identity provider."
+                },
+                {
+                  "id": "302e84f0-a2c8-5cce-82da-450b40c2c0b3",
+                  "number": 25,
+                  "title": "T25 Token sniffed in transit",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "Medium",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "Bearer tokens sent over plain HTTP are captured on the network.",
+                  "mitigation": "Accepted risk: The local stack serves HTTP bound to 127.0.0.1 only. TLS termination belongs to the deployment platform, which is out of scope for this repo."
+                }
+              ]
+            },
+            "id": "6a4a3855-4c18-5d97-ba6b-f7bb8e49e2aa",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "API calls + bearer JWT (HTTPS)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "d748e427-7a48-558b-bd8f-8a8e29126f68"
+            },
+            "target": {
+              "cell": "c123da1b-3e6c-5b0b-8e3d-ef023f00df7c"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 11,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Admin calls + bearer JWT",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "isTrustBoundary": false,
+              "threats": []
+            },
+            "id": "b75d2a3b-5b24-5d74-bca0-be7a2e66020f",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Admin calls + bearer JWT (HTTPS)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "0ad16470-eaac-5c6e-a0c9-fff3e4ee7c1e"
+            },
+            "target": {
+              "cell": "c123da1b-3e6c-5b0b-8e3d-ef023f00df7c"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "red",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 12,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "JDBC",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "PostgreSQL wire",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": true,
+              "isTrustBoundary": false,
+              "threats": [
+                {
+                  "id": "07caecc7-17c0-53c5-85ee-29a0ec4fc4c9",
+                  "number": 11,
+                  "title": "T11 SQL injection in transaction search",
+                  "type": "Tampering",
+                  "modelType": "STRIDE",
+                  "severity": "High",
+                  "status": "Mitigated",
+                  "score": "",
+                  "description": "Search text is used to change the SQL statement and read or modify other users' data (CWE-89).",
+                  "mitigation": "The native query binds all input as parameters; LIKE wildcards are escaped so input is matched literally. Verified by: TransactionFlowIT.java#searchIsNotInjectable, TransactionFlowIT.java#searchWildcardsMatchLiterally, TransactionSearchRepositoryImplTest.java#escapesLikeWildcardsAndTheEscapeCharacter."
+                },
+                {
+                  "id": "3bf13466-5b89-5041-9323-27e94088e17e",
+                  "number": 24,
+                  "title": "T24 Database traffic and credentials on the local network",
+                  "type": "Information disclosure",
+                  "modelType": "STRIDE",
+                  "severity": "Low",
+                  "status": "Open",
+                  "score": "Accepted",
+                  "description": "The JDBC connection is unencrypted and the local password is a fixed default.",
+                  "mitigation": "Accepted risk: Local Docker Compose only; the database port is not published to the host. A deployment would use TLS to a managed database and injected credentials."
+                }
+              ]
+            },
+            "id": "6e14c696-4610-5a3a-8beb-d909d9984318",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "JDBC (PostgreSQL wire)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "c123da1b-3e6c-5b0b-8e3d-ef023f00df7c"
+            },
+            "target": {
+              "cell": "a4af4d7d-afd2-5b55-bd70-9e7d7e9a8858"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 13,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "User lookup",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "PostgreSQL wire",
+              "isEncrypted": false,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "isTrustBoundary": false,
+              "threats": []
+            },
+            "id": "d36b5100-d6ab-5c0b-9f4d-991dcdbe33a5",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "User lookup (PostgreSQL wire)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "97aa6486-18da-5aee-8321-a79326b0ad1f"
+            },
+            "target": {
+              "cell": "a4af4d7d-afd2-5b55-bd70-9e7d7e9a8858"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 14,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Statement export (planned)",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": false,
+              "hasOpenThreats": false,
+              "isTrustBoundary": false,
+              "threats": []
+            },
+            "id": "e8cc6a64-e1a3-580b-bd86-288f70a963c8",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Statement export (planned) (HTTPS)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "c123da1b-3e6c-5b0b-8e3d-ef023f00df7c"
+            },
+            "target": {
+              "cell": "1784106c-276b-5417-b609-84b603abd176"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "flow",
+            "attrs": {
+              "line": {
+                "stroke": "#333333",
+                "strokeWidth": 1,
+                "targetMarker": {
+                  "name": "block"
+                }
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 15,
+            "connector": "smooth",
+            "data": {
+              "type": "tm.Flow",
+              "name": "Pull request",
+              "description": "",
+              "outOfScope": false,
+              "reasonOutOfScope": "",
+              "protocol": "HTTPS",
+              "isEncrypted": true,
+              "isPublicNetwork": true,
+              "hasOpenThreats": false,
+              "isTrustBoundary": false,
+              "threats": []
+            },
+            "id": "1cee0c6e-1332-52cb-a0df-a14e4c7b7b5b",
+            "labels": [
+              {
+                "position": 0.5,
+                "attrs": {
+                  "label": {
+                    "text": "Pull request (HTTPS)"
+                  }
+                }
+              }
+            ],
+            "source": {
+              "cell": "8788daaf-b91f-5061-9dfd-0337d594ced6"
+            },
+            "target": {
+              "cell": "64a5dcc2-5281-555d-b361-a372b4794533"
+            },
+            "vertices": []
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "attrs": {
+              "line": {
+                "targetMarker": "",
+                "sourceMarker": ""
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 16,
+            "connector": "smooth",
+            "labels": [
+              {
+                "attrs": {
+                  "text": {
+                    "text": "Internet / client boundary"
+                  }
+                }
+              }
+            ],
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Internet / client boundary",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            },
+            "id": "7c0e4b9d-2006-5daf-936b-8af79670c19c",
+            "source": {
+              "x": 250,
+              "y": 0
+            },
+            "target": {
+              "x": 250,
+              "y": 470
+            },
+            "vertices": []
+          },
+          {
+            "shape": "trust-boundary-curve",
+            "attrs": {
+              "line": {
+                "targetMarker": "",
+                "sourceMarker": ""
+              }
+            },
+            "width": 200,
+            "height": 100,
+            "zIndex": 17,
+            "connector": "smooth",
+            "labels": [
+              {
+                "attrs": {
+                  "text": {
+                    "text": "Data tier boundary"
+                  }
+                }
+              }
+            ],
+            "data": {
+              "type": "tm.Boundary",
+              "name": "Data tier boundary",
+              "description": "",
+              "isTrustBoundary": true,
+              "hasOpenThreats": false
+            },
+            "id": "ce4bdf9a-f74c-5c5d-8b0d-0b97a003ba27",
+            "source": {
+              "x": 580,
+              "y": 120
+            },
+            "target": {
+              "x": 580,
+              "y": 480
+            },
+            "vertices": []
+          }
+        ]
+      }
+    ],
+    "diagramTop": 1,
+    "reviewer": "",
+    "threatTop": 32
+  }
+}

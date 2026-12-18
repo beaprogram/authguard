@@ -1,0 +1,5 @@
+# DEV PROFILE: local Docker Compose only. Never deploy with this profile active.
+spring:
+  flyway:
+    # Adds demo users and accounts (see db/dev-seed). Tests use the "test" profile, which does not.
+    locations: classpath:db/migration,classpath:db/dev-seed

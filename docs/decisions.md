@@ -85,3 +85,37 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 - Maven derives `~` from the Java `user.home` property, which macOS takes from the user database rather than `$HOME`. Changing `$HOME` alone does not move the Maven repository.
 - Docker's context metadata (a few KB in `~/.docker/contexts`) stays on the internal drive; the Docker CLI has no per-project setting for it.
 - If the SSD is ejected while the VM runs, the VM loses its disk. Stop it first with `make colima-stop`.
+
+## D7. Authorization design for ledger-api (2026-12-17)
+
+**Decision.**
+- Role checks in three independent layers: URL rules in `SecurityConfig` (`/api/admin/**` needs ADMIN, `/api/**` needs authentication, everything else is denied), `@PreAuthorize` or `@PermitAll` on every controller method, and `@PreAuthorize` on admin service methods.
+- Object ownership in one component, `OwnershipGuard`. Service code that loads an account by an id from the request goes through it.
+- An account that exists but belongs to someone else returns **404**, exactly like an account that does not exist. A 403 would confirm the id exists.
+- All JWT decoding and validation lives in `JwtConfig`: RS256 only, issuer, audience, mandatory `exp`, `uid` and `roles` claims. Authorities come only from the signed `roles` claim.
+- The dev token issuer (`/auth/login`, `DevTokenService`, `DevJwtKeys`) exists only in the `dev` and `test` profiles and signs with an RSA key generated in memory at startup. Any other profile needs `authguard.jwt.public-key-location` or the app refuses to start.
+
+**Why.** These are the conventions AuthGuard's architecture rules will enforce in Phase 3, so they are explicit and uniform from the start. Each is covered by an integration test listed in `threat-model/threats.md`.
+
+**Cost.** Roles live in the token, so a role change takes effect only when the current token expires (15 minutes). Recorded as accepted threat T31.
+
+## D8. Container build works without BuildKit (2026-12-17)
+
+**Decision.** `app/Dockerfile` uses only classic-builder syntax: a separate `dependency:go-offline` layer instead of a BuildKit cache mount, and `RUN chmod` instead of `COPY --chmod`.
+
+**Why.** On the author's machine `~/.docker/cli-plugins/docker-buildx` is a dangling link to a removed Docker Desktop, so Compose falls back to the classic builder. Rather than install a plugin, the Dockerfile works with both builders, including BuildKit on CI runners.
+
+**Cost.** The classic builder is deprecated upstream. Installing `docker-buildx` (for example with Homebrew) is optional and would not require Dockerfile changes.
+
+**Also decided.** The runtime image has no `curl` or `wget`, so there is no container healthcheck. `make up` waits for `/actuator/health` from the host instead (`scripts/wait-healthy.sh`).
+
+## D9. Threat model generated from one YAML source (2026-12-17)
+
+**Decision.** `threat-model/threats.yaml` is the only hand-edited file. `threat-model/generate.py` (run with `uv`) produces the Threat Dragon v2 JSON and `threats.md`, validates the JSON against the official schema (vendored from Threat Dragon v2.6.2), and fails if any referenced test method does not exist. `make test` runs it in `--check` mode.
+
+**Why.** One source avoids the JSON and the table drifting apart, and the "threats with a verifying test" metric is computed, never typed.
+
+**Notes.**
+- Threat Dragon's statuses are NA, Open and Mitigated. Accepted risks export as `Open` with score `Accepted`.
+- Threat Dragon's own demo model sets `strokeDasharray` to `null`, which its schema rejects; the generator emits `""`.
+- Python dependencies are pinned in the script header: PyYAML 6.0.5, jsonschema 4.26.0 (latest on PyPI on 2026-12-17).

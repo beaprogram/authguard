@@ -1,0 +1,15 @@
+# Keep the build context small and free of anything sensitive or irrelevant.
+.git
+.github
+.cache
+.idea
+.vscode
+**/target
+benchmark
+docs
+infra
+threat-model
+scripts
+*.md
+.env
+.env.*

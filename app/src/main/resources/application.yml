@@ -1,3 +1,42 @@
 spring:
   application:
     name: ledger-api
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  error:
+    # Never put internals in error responses (CWE-209). ApiExceptionHandler covers the rest.
+    include-stacktrace: never
+    include-message: never
+    include-binding-errors: never
+    include-exception: false
+    whitelabel:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+authguard:
+  jwt:
+    issuer: ledger-api
+    audience: ledger-api
+    ttl: 15m
+    clock-skew: 30s
+  login:
+    max-failures-per-username: 5
+    max-failures-per-client: 20
+    window: 1m
