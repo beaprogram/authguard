@@ -7,7 +7,7 @@ MVN := $(ENV) ./mvnw -B -ntp
 SEMGREP_APP := $(ENV) scripts/semgrep.sh scan --config authguard-rules/semgrep --metrics=off --error --quiet app/src/main
 
 .DEFAULT_GOAL := help
-.PHONY: help build test check-pins up down logs threat-model ground-truth exploits rules rules-test rules-verify iac-validate demo bench clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo bench clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -36,6 +36,12 @@ rules-test: ## Semgrep rule self-tests (each rule fires on its bad examples, sta
 
 rules-verify: ## Run the rules on main and on vulnerable (in worktrees); write benchmark/results/rules-verification.*
 	$(ENV) uv run --quiet benchmark/verify_rules.py
+
+authz: ## Run the generated authorization checks (policy x endpoints x personas) on this checkout
+	$(MVN) -pl authguard-testgen -am verify -Dauthguard.skipAppTests=true
+
+authz-verify: ## Run the generated checks on main and on vulnerable (in worktrees); write benchmark/results/authz-verification.*
+	$(ENV) uv run --quiet benchmark/verify_authz.py
 
 exploits: ground-truth ## Run every exploit test on main and on vulnerable (in worktrees); write benchmark/results/exploit-verification.*
 	$(ENV) uv run --quiet benchmark/verify_exploits.py

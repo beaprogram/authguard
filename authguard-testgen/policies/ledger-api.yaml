@@ -1,0 +1,107 @@
+# Authorization policy for ledger-api: who may call each endpoint.
+#
+# Written from the intended behaviour (README endpoint table, decisions D7), not from the code.
+# authguard-testgen turns every case and persona below into an HTTP check against the app on
+# localhost. Outcomes (decisions D11): allow = 2xx, deny = 403 or 404, unauthenticated = 401.
+# Every case must name every persona. Endpoints the app serves but this file does not list
+# fail a coverage check and are probed with the default-deny expectations under "unlisted".
+version: 1
+application: ledger-api
+
+# Demo users from the dev seed (documented localhost-only credentials, decisions D10).
+personas:
+  user_a: {username: alice, password: alice-dev-password}
+  user_b: {username: bob, password: bob-dev-password}
+  admin: {username: admin, password: admin-dev-password}
+  anonymous: {}
+
+login:
+  method: POST
+  path: /auth/login
+  body: '{"username": "${username}", "password": "${password}"}'
+  token: access_token
+
+# Looked up from the API as the owner before the first check.
+resources:
+  a_account: {as: user_a, get: /api/accounts, select: 0.id}
+  b_account: {as: user_b, get: /api/accounts, select: 0.id}
+  b_user: {as: user_b, get: /api/me, select: id}
+
+ignore:
+  - endpoint: "* /error"
+    reason: Spring Boot's error page controller; it renders errors for other requests and is not an API endpoint.
+
+unlisted:
+  path_values: {id: "${a_account}"}
+  fallback_path_value: "1"
+  body: '{}'
+  expect: {user_a: deny, user_b: deny, anonymous: unauthenticated}
+
+endpoints:
+  - endpoint: POST /auth/login
+    body: '{"username": "alice", "password": "alice-dev-password"}'
+    expect: {user_a: allow, user_b: allow, admin: allow, anonymous: allow}
+
+  - endpoint: GET /api/me
+    expect: {user_a: allow, user_b: allow, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: PATCH /api/me
+    body: '{"displayName": "Generated Check"}'
+    expect: {user_a: allow, user_b: allow, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: GET /api/accounts
+    expect: {user_a: allow, user_b: allow, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: POST /api/accounts
+    body: '{"name": "Generated Check", "currency": "EUR"}'
+    expect: {user_a: allow, user_b: allow, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: GET /api/accounts/{id}
+    cases:
+      - name: user_a's account
+        path: {id: "${a_account}"}
+        expect: {user_a: allow, user_b: deny, admin: deny, anonymous: unauthenticated}
+
+  - endpoint: GET /api/accounts/{id}/transactions
+    cases:
+      - name: user_a's account
+        path: {id: "${a_account}"}
+        expect: {user_a: allow, user_b: deny, admin: deny, anonymous: unauthenticated}
+
+  - endpoint: POST /api/accounts/{id}/transactions
+    cases:
+      - name: deposit into user_a's account
+        path: {id: "${a_account}"}
+        body: '{"type": "DEPOSIT", "amount": 1.00, "description": "generated check"}'
+        expect: {user_a: allow, user_b: deny, admin: deny, anonymous: unauthenticated}
+
+  - endpoint: GET /api/transactions
+    cases:
+      - name: own transactions
+        expect: {user_a: allow, user_b: allow, admin: allow, anonymous: unauthenticated}
+      - name: filtered to user_a's account
+        query: {accountId: "${a_account}"}
+        expect: {user_a: allow, user_b: deny, admin: deny, anonymous: unauthenticated}
+
+  - endpoint: GET /api/transactions/search
+    query: {q: Opening}
+    expect: {user_a: allow, user_b: allow, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: POST /api/transfers
+    cases:
+      - name: from user_a's account to user_b's account
+        body: '{"fromAccountId": ${a_account}, "toAccountId": ${b_account}, "amount": 1.00, "description": "generated check"}'
+        expect: {user_a: allow, user_b: deny, admin: deny, anonymous: unauthenticated}
+
+  - endpoint: GET /api/admin/users
+    expect: {user_a: deny, user_b: deny, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: PATCH /api/admin/users/{id}/role
+    cases:
+      - name: keep user_b a USER
+        path: {id: "${b_user}"}
+        body: '{"role": "USER"}'
+        expect: {user_a: deny, user_b: deny, admin: allow, anonymous: unauthenticated}
+
+  - endpoint: GET /api/admin/accounts
+    expect: {user_a: deny, user_b: deny, admin: allow, anonymous: unauthenticated}
