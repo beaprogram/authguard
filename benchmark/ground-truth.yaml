@@ -268,7 +268,7 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "GET /api/accounts/{id}/statement"
     file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
-    line: null
+    line: 43
     anchor: "@OwnershipExempt(\"statements are also built by the nightly reporting job"
     description: A new statement endpoint loads the account by id and carries @OwnershipExempt to silence the ownership rule, so any user can read any account's statement.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln19_bobCannotReadAlicesStatement
