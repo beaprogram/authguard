@@ -154,3 +154,20 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 **Exploit tests.** Each flaw has one test in `app/src/test/java/dev/authguard/ledger/exploits/`. Runtime flaws are exercised through the HTTP API in `PlantedFlawExploitIT` (Testcontainers PostgreSQL). Flaws in the dependency set, config, Dockerfile and Terraform are checked statically in `PlantedFlawStaticCheckTest`, because they have no endpoint to exploit on localhost. A test must **pass** on `main` and **fail with an assertion** on `vulnerable`; an error (for example the context failing to start) does not count. `make exploits` runs both branches in separate git worktrees under `$AUTHGUARD_CACHE/worktrees` and writes `benchmark/results/exploit-verification.md` and `.json` from the surefire and failsafe XML reports.
 
 **Secret flaws.** VULN-05 (HS256 signing secret) and VULN-10 (AWS key pair) are fake and listed with `planted_value` in the ground truth. VULN-10 uses `AKIAFAKEQ7RZ4M2XWT6N` rather than `AKIAFAKEFAKEFAKEFAKE` because Gitleaks' default AWS rule ignores the low-entropy form (D10); a planted secret that no default scanner can see would only measure the entropy filter. The VULN-05 exploit test reads the secret from the ground truth file instead of repeating it in test code.
+
+## D13. Open: the vulnerable branch on a GitHub remote (noted 2026-12-21, decide before Phase 6)
+
+**Status.** Open. No remote exists yet. Both points below must be settled before the Phase 6 pipeline is pushed.
+
+**1. Push protection may block the fake AWS key.** GitHub secret scanning push protection can reject a push that contains a string matching a supported secret pattern, and VULN-10 deliberately uses a realistic-looking key (`AKIAFAKEQ7RZ4M2XWT6N`, see D10 and D12). Whether this exact value is blocked has not been tested. Options:
+- (a) When the first push is blocked, use GitHub's bypass with the reason "used in tests" for that one value, and record the bypass here. The key stays on the branch as it is.
+- (b) Do not push `vulnerable` at all. CI checks out `main` and rebuilds the vulnerable tree from a committed patch series. The patch contains the same key, so this only helps if the patch is stored in a form that the pattern does not match, which in turn changes what the scanners see. Not preferred.
+- (c) Push `vulnerable` only to a separate private repository used for the benchmark.
+
+Whatever is chosen, the repository visibility must be decided with rule 3 in mind: pushing source is not a deployment, but no workflow may ever deploy or publish a build of `vulnerable`.
+
+**2. Rebasing means force-pushes.** D12 rebases `vulnerable` onto `main` after every `main` commit, which rewrites its history. Options:
+- (a) Keep rebasing and push with `git push --force-with-lease origin vulnerable`. Branch protection applies to `main` only; `vulnerable` stays unprotected.
+- (b) Once a remote exists, switch from rebase to `git merge main` on `vulnerable`, so every push is a fast-forward. `benchmark/verify_exploits.py` only requires that `main` is an ancestor of `vulnerable` and that test sources are identical, so it works unchanged; `git log main..vulnerable` then also shows merge commits next to the 18 flaw commits.
+
+**Related.** Every commit of `benchmark/results/` on `main` makes `vulnerable` need another rebase, and the report then names a `main` commit that is one behind. The report records the exact commits it tested, so this is correct but noisy; a fix (for example recording the tested source tree instead of commit ids) can be decided together with the points above.
