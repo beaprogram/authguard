@@ -2,14 +2,14 @@
 
 Security architecture checks for a Spring Boot service, focused on broken access control (OWASP Top 10 A01). AuthGuard enforces security rules as code (ArchUnit plus custom Semgrep rules), generates authorization tests for every endpoint (user A, user B, admin, anonymous), and is benchmarked against off-the-shelf scanners on a branch with deliberately planted flaws.
 
-> Status: Phase 2 (planted flaws, ground truth and exploit tests). Benchmark results: TBD. No scanner has been run yet.
+> Status: Phase 3 (AuthGuard rules). Benchmark results: TBD. No third-party scanner has been run yet.
 
 ## Layout
 
 | Path | Purpose |
 |------|---------|
 | `app/` | ledger-api, the Spring Boot target service |
-| `authguard-rules/` | ArchUnit rules and custom Semgrep rules (Phase 3) |
+| `authguard-rules/` | [AuthGuard rules](authguard-rules/README.md): ArchUnit rules and custom Semgrep rules |
 | `authguard-testgen/` | Per-endpoint authorization test generator (Phase 4) |
 | `benchmark/` | Ground truth, scoring scripts, raw results (Phases 2 and 5) |
 | `infra/terraform/` | Small IaC sample for the IaC scanner. Validated, never applied |
@@ -45,6 +45,10 @@ STRIDE threats across the API, the dev token issuer, PostgreSQL, the statements 
 
 The `vulnerable` branch is `main` plus one commit per planted flaw, mostly broken access control, each tagged with a CWE and an OWASP Top 10 2021 category in [benchmark/ground-truth.yaml](benchmark/ground-truth.yaml). Every flaw has an exploit test that passes on `main` and fails on `vulnerable`; `make exploits` runs both branches and writes [benchmark/results/exploit-verification.md](benchmark/results/exploit-verification.md). Branch model and rules: [docs/decisions.md, D12](docs/decisions.md).
 
+## AuthGuard rules
+
+Architecture rules for access control, as code: every endpoint declares its authorization, controllers never touch repositories, JWT validation lives in one class with public keys only, owned data is loaded through `OwnershipGuard`, and privileged fields are bound only by admin endpoints (ArchUnit). Custom Semgrep rules cover what bytecode does not show: SQL built by concatenation, roles read from request headers, hard-coded JWT secrets, missing audience checks and stack traces in responses. Catalog and known limits: [authguard-rules/README.md](authguard-rules/README.md). `make rules-verify` checks that `main` is clean and `vulnerable` fails, and writes [benchmark/results/rules-verification.md](benchmark/results/rules-verification.md).
+
 ## Requirements
 
 - JDK 25 (the build enforces this)
@@ -56,11 +60,13 @@ Maven does not need to be installed: `./mvnw` downloads the pinned version.
 ## Run it
 
 ```sh
-make test          # pin check, threat model check, unit tests, integration tests (Testcontainers)
+make test          # pins, threat model, ground truth, unit and integration tests, AuthGuard rules
+make rules         # AuthGuard rules only (ArchUnit + Semgrep) on this checkout
 make up            # PostgreSQL + ledger-api (dev profile) on http://127.0.0.1:8080
 make down          # stop the stack
 make iac-validate  # terraform fmt, init and validate (no plan, no apply, no AWS account needed)
 make exploits      # exploit tests on main and vulnerable, writes benchmark/results/exploit-verification.*
+make rules-verify  # AuthGuard rules on main and vulnerable, writes benchmark/results/rules-verification.*
 make help          # all targets
 ```
 

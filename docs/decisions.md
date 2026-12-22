@@ -171,3 +171,21 @@ Whatever is chosen, the repository visibility must be decided with rule 3 in min
 - (b) Once a remote exists, switch from rebase to `git merge main` on `vulnerable`, so every push is a fast-forward. `benchmark/verify_exploits.py` only requires that `main` is an ancestor of `vulnerable` and that test sources are identical, so it works unchanged; `git log main..vulnerable` then also shows merge commits next to the 18 flaw commits.
 
 **Related.** Every commit of `benchmark/results/` on `main` makes `vulnerable` need another rebase, and the report then names a `main` commit that is one behind. The report records the exact commits it tested, so this is correct but noisy; a fix (for example recording the tested source tree instead of commit ids) can be decided together with the points above.
+
+## D14. AuthGuard rules: design (2026-12-21)
+
+**Generic rules, per-application configuration.** The ArchUnit rules (`authguard-rules/src/main`) know only framework conventions. `AuthGuardConfig` names the application's JWT class, ownership guard, owned repositories, exemption annotation and privileged field types. Framework types are referenced by name, so the rule library depends on ArchUnit alone and can be reused on another Spring service.
+
+**Rule ids are stable.** `AG-ARCH-01..06` and `AG-SEM-01..05` appear in rule descriptions, Semgrep metadata (`authguard_id`), reports and the Phase 5 scoring.
+
+**Explicit, reviewable exceptions.** Methods that read owned data without `OwnershipGuard` on purpose carry `@OwnershipExempt("reason")`, and AG-ARCH-05 rejects a blank reason. The annotation lives in ledger-api (class-file retention, no runtime effect) rather than in authguard-rules: authguard-rules already depends on ledger-api for its tests, and the reverse dependency would make a module cycle. Endpoints may skip AG-ARCH-01 only through the config allowlist, which is empty for ledger-api.
+
+**No silent passes.** A misspelt configured class fails `configuredClassesExist`; ArchUnit's `failOnEmptyShould` (default on) fails a rule that checked nothing; a mutation check during development (removing one exemption) made AG-ARCH-05 fire at the right line.
+
+**Semgrep offline.** `scripts/semgrep.sh` runs the pinned image (D4) with `--network none`, `--metrics=off` and the version check disabled, on local rule files only. Nothing leaves the machine.
+
+**Running the rules alone.** `make rules` must work on the `vulnerable` branch, where many of ledger-api's own tests fail by design. The root pom property `authguard.skipAppTests` (default `false`) sets surefire's and failsafe's `skip` in ledger-api; `make rules` sets it to `true`. `-DskipTests` keeps working as before because it is a different parameter. The default lives in the root pom because VULN-09 edits ledger-api's `<properties>` and would conflict on every rebase.
+
+**Gate on the current checkout.** `make test` now also runs the Semgrep rule tests and the Semgrep rules on `app/src/main`, and the ArchUnit rules run in the normal `verify` of authguard-rules. Any finding fails the build.
+
+**Open for Phase 5.** A rule finding is not always on the ground-truth line: AG-ARCH-06 reports the controller method that binds the body (`MeController`) while VULN-06's ground truth points at the service that applies the role, and AG-ARCH-02 reports field and constructor dependencies with line 0. The scoring rule (same file and line window, same endpoint, or extra accepted locations per flaw in the ground truth) will be decided and documented in Phase 5, before any score is computed.

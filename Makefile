@@ -4,9 +4,10 @@
 
 ENV := . scripts/env.sh &&
 MVN := $(ENV) ./mvnw -B -ntp
+SEMGREP_APP := $(ENV) scripts/semgrep.sh scan --config authguard-rules/semgrep --metrics=off --error --quiet app/src/main
 
 .DEFAULT_GOAL := help
-.PHONY: help build test check-pins up down logs threat-model ground-truth exploits iac-validate demo bench clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model ground-truth exploits rules rules-test rules-verify iac-validate demo bench clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -14,13 +15,27 @@ help: ## List targets
 build: ## Compile all modules without running tests
 	$(MVN) -DskipTests package
 
-test: check-pins ## Check pins, threat model and ground truth, then run every module's unit and integration tests
+test: check-pins rules-test ## Pins, threat model, ground truth, Semgrep rule tests, all module tests (incl. ArchUnit rules), Semgrep rules on app code
 	$(ENV) uv run --quiet threat-model/generate.py --check
 	$(ENV) uv run --quiet benchmark/ground_truth.py
 	$(MVN) verify
+	$(SEMGREP_APP)
 
 ground-truth: ## Check benchmark/ground-truth.yaml anchors and line numbers against the vulnerable branch
 	$(ENV) uv run --quiet benchmark/ground_truth.py --ref vulnerable
+
+rules: ## Run AuthGuard rules (ArchUnit + custom Semgrep) on this checkout, without ledger-api's own tests
+	@status=0; \
+	$(MVN) -pl authguard-rules -am verify -Dauthguard.skipAppTests=true || status=1; \
+	$(SEMGREP_APP) || status=1; \
+	if [ $$status -ne 0 ]; then echo "AuthGuard rules: FAILED" >&2; else echo "AuthGuard rules: OK"; fi; \
+	exit $$status
+
+rules-test: ## Semgrep rule self-tests (each rule fires on its bad examples, stays quiet on the good ones)
+	$(ENV) scripts/semgrep.sh --test authguard-rules/semgrep
+
+rules-verify: ## Run the rules on main and on vulnerable (in worktrees); write benchmark/results/rules-verification.*
+	$(ENV) uv run --quiet benchmark/verify_rules.py
 
 exploits: ground-truth ## Run every exploit test on main and on vulnerable (in worktrees); write benchmark/results/exploit-verification.*
 	$(ENV) uv run --quiet benchmark/verify_exploits.py

@@ -29,6 +29,20 @@ class TokenConfig {
                 .build();
     }
 
+    Object otherLibraries() throws Exception {
+        // ruleid: authguard.hardcoded-jwt-secret
+        Object nimbusSigner = new MACSigner("nimbus-signing-secret-0123456789abcdef");
+        // ruleid: authguard.hardcoded-jwt-secret
+        Object nimbusVerifier = new MACVerifier(SIGNING_SECRET);
+        // ruleid: authguard.hardcoded-jwt-secret
+        Object jjwtKey = Keys.hmacShaKeyFor("jjwt-signing-secret-0123456789abcdef".getBytes(StandardCharsets.UTF_8));
+        // ruleid: authguard.hardcoded-jwt-secret
+        Object auth0 = Algorithm.HMAC256("auth0-signing-secret");
+        // ok: authguard.hardcoded-jwt-secret
+        Object configured = new MACVerifier(configuredSecret);
+        return new Object[] {nimbusSigner, nimbusVerifier, jjwtKey, auth0, configured};
+    }
+
     JwtDecoder fromConfiguration() {
         return NimbusJwtDecoder.withSecretKey(
                 // ok: authguard.hardcoded-jwt-secret
