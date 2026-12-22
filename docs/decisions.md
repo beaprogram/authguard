@@ -204,3 +204,15 @@ Whatever is chosen, the repository visibility must be decided with rule 3 in min
 The user may pick or approve the holdout flaws before they are planted, which removes the planter's knowledge of the rules from the choice.
 
 **Reporting.** Phase 5 reports detection for the original set (VULN-NN) and for the holdout set (HOLD-NN) in separate tables, for every tool. A combined figure, if shown, always appears next to the two separate ones.
+
+## D16. Authorization test generator: endpoint source and test style (2026-12-22)
+
+**Endpoint source: `RequestMappingHandlerMapping`, not the OpenAPI spec.** The generator reads the endpoints from Spring's request mapping registry in the started test context. That registry is the routing table that serves requests, so an endpoint added without documentation is still found; a missing or wrong annotation in a hand-maintained or generated spec cannot hide it. An OpenAPI spec would need springdoc as a new runtime dependency of ledger-api (more attack surface in the target) or a hand-written file that can drift from the code, and a planted endpoint that was left out of the spec would be invisible exactly when it matters. The cost: the generator is tied to Spring MVC, and actuator endpoints (a separate mapping) are not discovered.
+
+**Black-box HTTP on localhost.** Each check is a real HTTP request to the app started with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, Testcontainers PostgreSQL and the dev seed users (D10). The whole filter chain, method security and the service layer run as in production, so the checks do not depend on how authorization is implemented. The runner refuses non-loopback base URLs.
+
+**Default deny for unlisted endpoints.** A served endpoint that the policy does not list fails a coverage check and is also probed with the default expectations (users denied, anonymous asked to authenticate). A new endpoint therefore fails the build until its policy entry is written on purpose, the same idea as the exemption allowlist (AG-ARCH-07). Stale policy and ignore entries also fail.
+
+**Policy from intent.** `authguard-testgen/policies/ledger-api.yaml` follows the endpoint table and D7, not the current code. It is identical on `main` and `vulnerable` (checked by `benchmark/verify_authz.py`) and frozen with the rules (D15).
+
+**How a planted flaw counts as caught.** `benchmark/verify_authz.py` maps failed checks to ground-truth flaws by endpoint. It reports "access granted" only when a request that the policy says must be refused got a 2xx, and "flagged only" when the endpoint failed a check without such proof (a coverage failure, or a probe answered with another error status). Phase 5 scoring will use the same distinction.

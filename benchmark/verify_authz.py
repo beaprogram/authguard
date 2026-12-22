@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = []
+# dependencies = ["pyyaml==6.0.5"]
 # ///
 """Run the generated authorization checks on `main` and on `vulnerable`, and check the outcome.
 
@@ -14,6 +14,12 @@ Usage (from the repo root, with scripts/env.sh sourced so Maven and Docker setti
 
 Writes benchmark/results/authz-verification.md and .json, plus the raw generator report per ref
 (authz-<ref>.json) for the Phase 5 scoring. Every number is computed from this run's output.
+
+Flaw mapping: a failed check counts toward a planted flaw when its endpoint equals the flaw's
+`endpoint` in ground-truth.yaml (query string ignored). "access granted" means a request the
+policy says must be denied (or must get 401) got a 2xx. "flagged only" means the endpoint failed
+a check, but no request proved access: it is missing from the policy, or a probe got another
+error status (for example 400 from the generic probe body). Failed checks that match no flaw are listed as unmatched (possible false positives).
 """
 
 from __future__ import annotations
@@ -23,6 +29,8 @@ import json
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+
+import yaml
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +38,7 @@ from pathlib import Path
 from worktrees import ROOT, is_ancestor, logs_dir, prepare_worktree, resolve, same_tree
 
 RESULTS = ROOT / "benchmark" / "results"
+GROUND_TRUTH = ROOT / "benchmark" / "ground-truth.yaml"
 GENERATOR_SOURCES = "authguard-testgen"
 GENERATOR_REPORT = "authguard-testgen/target/authguard/authz-results.json"
 SUITE = "LedgerApiAuthorizationIT"
@@ -89,6 +98,25 @@ def problems_for(result: dict, expect_clean: bool) -> list[str]:
     return problems
 
 
+def map_flaws(vuln_report: dict | None) -> dict:
+    flaws = yaml.safe_load(GROUND_TRUTH.read_text(encoding="utf-8"))["flaws"]
+    failed = [row for row in (vuln_report or {}).get("results", []) if not row["passed"]]
+    matched: set[int] = set()
+    rows = []
+    for flaw in flaws:
+        if flaw["category"] != "access-control":
+            continue
+        endpoint = (flaw.get("endpoint") or "").split("?", 1)[0]
+        hits = [i for i, row in enumerate(failed) if row["endpoint"] == endpoint]
+        matched.update(hits)
+        granted = any(failed[i]["kind"] != "coverage" and 200 <= failed[i]["status"] < 300 for i in hits)
+        detection = "access granted" if granted else ("flagged only" if hits else "not detected")
+        rows.append({"id": flaw["id"], "title": flaw["title"], "endpoint": flaw.get("endpoint"),
+                     "detection": detection, "failed_checks": len(hits)})
+    unmatched = [failed[i] for i in range(len(failed)) if i not in matched]
+    return {"flaws": rows, "unmatched_failures": unmatched}
+
+
 def write_reports(report: dict) -> None:
     safe, vuln = report["refs"]["safe"], report["refs"]["vulnerable"]
     def summary(side: dict) -> str:
@@ -120,6 +148,24 @@ def write_reports(report: dict) -> None:
     for row in failed:
         lines.append(f"| {row['kind']} | `{row['endpoint']}` | {row['case'] or ''} | {row['persona'] or ''} | {row['expected'] or ''} | "
                      f"{row['status'] if row['status'] >= 0 else row['detail']} |")
+    mapping = report["flaw_mapping"]
+    counts = Counter(row["detection"] for row in mapping["flaws"])
+    lines += [
+        "",
+        "## Access-control flaws in ground-truth.yaml",
+        "",
+        f"Access granted: {counts['access granted']}; flagged only: {counts['flagged only']}; "
+        f"not detected: {counts['not detected']}; of {len(mapping['flaws'])}. "
+        f"Failed checks matching no flaw: {len(mapping['unmatched_failures'])}.",
+        "",
+        "| Flaw | Endpoint | Detection | Failed checks |",
+        "|---|---|---|---|",
+    ]
+    for row in mapping["flaws"]:
+        lines.append(f"| {row['id']} {row['title']} | `{row['endpoint']}` | {row['detection']} | {row['failed_checks']} |")
+    if mapping["unmatched_failures"]:
+        lines += ["", "Unmatched failed checks:", ""]
+        lines += [f"- {row['kind']} `{row['endpoint']}` {row['persona'] or ''}: {row['detail']}" for row in mapping["unmatched_failures"]]
     lines += ["", "Raw generator reports: `authz-<ref>.json` in this folder.", ""]
     if report["problems"]:
         lines += ["## Problems", ""] + [f"- {p}" for p in report["problems"]] + [""]
@@ -147,6 +193,7 @@ def main() -> int:
     problems += problems_for(safe, expect_clean=True) + problems_for(vuln, expect_clean=False)
     report = {"generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
               "refs": {"safe": safe, "vulnerable": vuln}, "generator_identical": generator_identical,
+              "flaw_mapping": map_flaws(vuln["report"]),
               "problems": problems, "ok": not problems}
     write_reports(report)
     print(f"wrote {RESULTS.relative_to(ROOT)}/authz-verification.md and .json")

@@ -2,7 +2,7 @@
 
 Security architecture checks for a Spring Boot service, focused on broken access control (OWASP Top 10 A01). AuthGuard enforces security rules as code (ArchUnit plus custom Semgrep rules), generates authorization tests for every endpoint (user A, user B, admin, anonymous), and is benchmarked against off-the-shelf scanners on a branch with deliberately planted flaws.
 
-> Status: Phase 3 (AuthGuard rules). Benchmark results: TBD. No third-party scanner has been run yet.
+> Status: Phase 4 (generated authorization tests). Benchmark results: TBD. No third-party scanner has been run yet.
 
 ## Layout
 
@@ -10,7 +10,7 @@ Security architecture checks for a Spring Boot service, focused on broken access
 |------|---------|
 | `app/` | ledger-api, the Spring Boot target service |
 | `authguard-rules/` | [AuthGuard rules](authguard-rules/README.md): ArchUnit rules and custom Semgrep rules |
-| `authguard-testgen/` | Per-endpoint authorization test generator (Phase 4) |
+| `authguard-testgen/` | [Authorization test generator](authguard-testgen/README.md): policy-driven checks for every endpoint and persona |
 | `benchmark/` | Ground truth, scoring scripts, raw results (Phases 2 and 5) |
 | `infra/terraform/` | Small IaC sample for the IaC scanner. Validated, never applied |
 | `threat-model/` | STRIDE model: Threat Dragon JSON plus [markdown summary](threat-model/threats.md) |
@@ -49,6 +49,10 @@ The `vulnerable` branch is `main` plus one commit per planted flaw, mostly broke
 
 Architecture rules for access control, as code: every endpoint declares its authorization, controllers never touch repositories, JWT validation lives in one class with public keys only, owned data is loaded through `OwnershipGuard`, and privileged fields are bound only by admin endpoints (ArchUnit). Custom Semgrep rules cover what bytecode does not show: SQL built by concatenation, roles read from request headers, hard-coded JWT secrets, missing audience checks and stack traces in responses. Catalog and known limits: [authguard-rules/README.md](authguard-rules/README.md). `make rules-verify` checks that `main` is clean and `vulnerable` fails, and writes [benchmark/results/rules-verification.md](benchmark/results/rules-verification.md).
 
+## Generated authorization tests
+
+`authguard-testgen` reads the endpoints ledger-api actually routes (Spring's `RequestMappingHandlerMapping`), takes the expected outcome for user A, user B, admin and anonymous from [one YAML policy](authguard-testgen/policies/ledger-api.yaml), and runs every combination as an HTTP request against the app on localhost. Endpoints missing from the policy fail the build. Design: [docs/decisions.md, D16](docs/decisions.md); format and limits: [authguard-testgen/README.md](authguard-testgen/README.md). `make authz-verify` checks that every generated check passes on `main`, maps the failures on `vulnerable` to the planted flaws, and writes [benchmark/results/authz-verification.md](benchmark/results/authz-verification.md).
+
 ## Requirements
 
 - JDK 25 (the build enforces this)
@@ -60,13 +64,15 @@ Maven does not need to be installed: `./mvnw` downloads the pinned version.
 ## Run it
 
 ```sh
-make test          # pins, threat model, ground truth, unit and integration tests, AuthGuard rules
+make test          # pins, threat model, ground truth, unit and integration tests, AuthGuard rules and generated authorization checks
 make rules         # AuthGuard rules only (ArchUnit + Semgrep) on this checkout
+make authz         # generated authorization checks only, on this checkout
 make up            # PostgreSQL + ledger-api (dev profile) on http://127.0.0.1:8080
 make down          # stop the stack
 make iac-validate  # terraform fmt, init and validate (no plan, no apply, no AWS account needed)
 make exploits      # exploit tests on main and vulnerable, writes benchmark/results/exploit-verification.*
 make rules-verify  # AuthGuard rules on main and vulnerable, writes benchmark/results/rules-verification.*
+make authz-verify  # generated authorization checks on main and vulnerable, writes benchmark/results/authz-verification.*
 make help          # all targets
 ```
 
