@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 17:23:34 -0400
+Subject: [PATCH] H-02: Read a single transaction of an account
+
+---
+ .../java/dev/authguard/ledger/api/AccountController.java  | 7 +++++++
+ .../dev/authguard/ledger/service/TransactionService.java  | 8 ++++++++
+ 2 files changed, 15 insertions(+)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/AccountController.java b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+index 7501164a35cae1f83307a3bd292cd5ef52209fad..355ad62bce1c9eb044b2ff9686b0687649980849 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/AccountController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+@@ -66,6 +66,13 @@ public class AccountController {
+         return PageResponse.from(transactionService.listForAccount(id, caller, page, size), TransactionResponse::from);
+     }
+ 
++    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
++    @GetMapping("/{id}/transactions/{transactionId}")
++    public TransactionResponse transaction(AuthenticatedUser caller, @PathVariable long id,
++                                           @PathVariable long transactionId) {
++        return TransactionResponse.from(transactionService.getForAccount(id, transactionId, caller));
++    }
++
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+     @PostMapping("/{id}/transactions")
+     @ResponseStatus(HttpStatus.CREATED)
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index b0874bc7908d003153e3e5291040fa2710638776..51c97d29bea5c11f3bd795a17338a6d17a8cf19d 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -35,6 +35,14 @@ public class TransactionService {
+         return transactions.findByAccount_IdOrderByCreatedAtDescIdDesc(account.getId(), PageRequest.of(page, size));
+     }
+ 
++    /** One transaction of one of the caller's accounts. */
++    @Transactional(readOnly = true)
++    public LedgerTransaction getForAccount(long accountId, long transactionId, AuthenticatedUser caller) {
++        ownershipGuard.ownedAccount(accountId, caller);
++        return transactions.findById(transactionId)
++                .orElseThrow(() -> new NotFoundException("Transaction not found"));
++    }
++
+     /**
+      * All of the caller's transactions, optionally narrowed to one account. The filter is
+      * checked through the ownership guard; it can never widen the result to someone else's data.

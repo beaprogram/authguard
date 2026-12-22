@@ -104,7 +104,7 @@ def map_flaws(vuln_report: dict | None) -> dict:
     matched: set[int] = set()
     rows = []
     for flaw in flaws:
-        if flaw["category"] != "access-control":
+        if flaw["category"] != "access-control" or flaw.get("holdout"):
             continue
         endpoint = (flaw.get("endpoint") or "").split("?", 1)[0]
         hits = [i for i, row in enumerate(failed) if row["endpoint"] == endpoint]

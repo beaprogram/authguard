@@ -53,6 +53,14 @@ Architecture rules for access control, as code: every endpoint declares its auth
 
 `authguard-testgen` reads the endpoints ledger-api actually routes (Spring's `RequestMappingHandlerMapping`), takes the expected outcome for user A, user B, admin and anonymous from [one YAML policy](authguard-testgen/policies/ledger-api.yaml), and runs every combination as an HTTP request against the app on localhost. Endpoints missing from the policy fail the build. Design: [docs/decisions.md, D16](docs/decisions.md); format and limits: [authguard-testgen/README.md](authguard-testgen/README.md). `make authz-verify` checks that every generated check passes on `main`, maps the failures on `vulnerable` to the planted flaws, and writes [benchmark/results/authz-verification.md](benchmark/results/authz-verification.md).
 
+## Changes after the freeze
+
+AuthGuard (`authguard-rules/`, `authguard-testgen/`) was frozen at the end of Phase 4 with the local tag `authguard-freeze` (decisions D15). Any later change needs the user's approval and is listed here.
+
+| Date | Change | Approved |
+|---|---|---|
+| none | | |
+
 ## Requirements
 
 - JDK 25 (the build enforces this)

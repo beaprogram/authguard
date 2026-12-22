@@ -1,0 +1,154 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 17:23:47 -0400
+Subject: [PATCH] H-03: Close accounts with DELETE /api/accounts/{id}
+
+---
+ .../dev/authguard/ledger/api/AccountController.java |  8 ++++++++
+ .../java/dev/authguard/ledger/domain/Account.java   | 13 +++++++++++++
+ .../ledger/repository/AccountRepository.java        |  2 +-
+ .../authguard/ledger/service/AccountService.java    |  9 ++++++++-
+ .../ledger/service/TransactionService.java          |  9 +++++++++
+ .../resources/db/migration/V3__account_closed.sql   |  2 ++
+ 6 files changed, 41 insertions(+), 2 deletions(-)
+ create mode 100644 app/src/main/resources/db/migration/V3__account_closed.sql
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/AccountController.java b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+index 355ad62bce1c9eb044b2ff9686b0687649980849..d30646b554a5060828021006589f1968b2157802 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/AccountController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Min;
+ import java.util.List;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.web.bind.annotation.DeleteMapping;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
+@@ -56,6 +57,13 @@ public class AccountController {
+         return AccountResponse.from(accountService.getOwn(id, caller));
+     }
+ 
++    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
++    @DeleteMapping("/{id}")
++    @ResponseStatus(HttpStatus.NO_CONTENT)
++    public void close(AuthenticatedUser caller, @PathVariable long id) {
++        accountService.close(id);
++    }
++
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+     @GetMapping("/{id}/transactions")
+     public PageResponse<TransactionResponse> transactions(
+diff --git a/app/src/main/java/dev/authguard/ledger/domain/Account.java b/app/src/main/java/dev/authguard/ledger/domain/Account.java
+index dc46e1bb6bc6e661fc38093a4dd64fd0e9e2c2f1..3a5f20da5d2f34580ea09536e82cf51bc03388a6 100644
+--- a/app/src/main/java/dev/authguard/ledger/domain/Account.java
++++ b/app/src/main/java/dev/authguard/ledger/domain/Account.java
+@@ -36,6 +36,9 @@ public class Account {
+     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
+     private Instant createdAt;
+ 
++    @Column(name = "closed_at")
++    private Instant closedAt;
++
+     protected Account() {
+     }
+ 
+@@ -70,6 +73,16 @@ public class Account {
+         return balance;
+     }
+ 
++    public boolean isClosed() {
++        return closedAt != null;
++    }
++
++    public void close() {
++        if (closedAt == null) {
++            closedAt = Instant.now();
++        }
++    }
++
+     public void credit(BigDecimal amount) {
+         balance = balance.add(amount);
+     }
+diff --git a/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java b/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java
+index aeba2035b2bc38c0603795fc1c46228c1bda5f32..eba614768e3bb83b240e32bee9ff4a9316b2276e 100644
+--- a/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java
++++ b/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java
+@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Query;
+ 
+ public interface AccountRepository extends JpaRepository<Account, Long> {
+ 
+-    List<Account> findByOwner_IdOrderByIdAsc(Long ownerId);
++    List<Account> findByOwner_IdAndClosedAtIsNullOrderByIdAsc(Long ownerId);
+ 
+     List<Account> findAllByOrderByIdAsc();
+ 
+diff --git a/app/src/main/java/dev/authguard/ledger/service/AccountService.java b/app/src/main/java/dev/authguard/ledger/service/AccountService.java
+index 7ec09fe6d08ce6686fba5959fed8e7ee92e1bfc6..8a22b90e1910e1b9be61c732ad883923aa7c8e25 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/AccountService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/AccountService.java
+@@ -25,7 +25,7 @@ public class AccountService {
+ 
+     @Transactional(readOnly = true)
+     public List<Account> listOwn(AuthenticatedUser caller) {
+-        return accounts.findByOwner_IdOrderByIdAsc(caller.id());
++        return accounts.findByOwner_IdAndClosedAtIsNullOrderByIdAsc(caller.id());
+     }
+ 
+     @Transactional(readOnly = true)
+@@ -47,6 +47,13 @@ public class AccountService {
+         return accounts.save(new Account(owner, name, currency));
+     }
+ 
++    /** Closes an account. Its history stays; it takes no new postings and leaves the owner's list. */
++    @Transactional
++    public void close(long accountId) {
++        Account account = accounts.findById(accountId).orElseThrow(() -> new NotFoundException("Account not found"));
++        account.close();
++    }
++
+     /** Admin-only view across all users. Method security repeats the URL rule (defense in depth). */
+     @PreAuthorize("hasRole('ADMIN')")
+     @Transactional(readOnly = true)
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index 51c97d29bea5c11f3bd795a17338a6d17a8cf19d..f720eb0856316fa0660c7486b4cd383bb5248099 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -65,6 +65,7 @@ public class TransactionService {
+     public LedgerTransaction post(long accountId, AuthenticatedUser caller, TransactionType type,
+                                   BigDecimal amount, String description) {
+         Account account = ownershipGuard.ownedAccountForUpdate(accountId, caller);
++        requireOpen(account);
+         switch (type) {
+             case DEPOSIT -> account.credit(amount);
+             case WITHDRAWAL -> {
+@@ -95,6 +96,8 @@ public class TransactionService {
+             to = lockDestination(toAccountId);
+             from = ownershipGuard.ownedAccountForUpdate(fromAccountId, caller);
+         }
++        requireOpen(from);
++        requireOpen(to);
+         if (!from.getCurrency().equals(to.getCurrency())) {
+             throw new BusinessRuleException("Currency mismatch");
+         }
+@@ -112,6 +115,12 @@ public class TransactionService {
+                 .orElseThrow(() -> new NotFoundException("Account not found"));
+     }
+ 
++    private static void requireOpen(Account account) {
++        if (account.isClosed()) {
++            throw new BusinessRuleException("Account is closed");
++        }
++    }
++
+     private static void requireFunds(Account account, BigDecimal amount) {
+         if (account.getBalance().compareTo(amount) < 0) {
+             throw new InsufficientFundsException();
+diff --git a/app/src/main/resources/db/migration/V3__account_closed.sql b/app/src/main/resources/db/migration/V3__account_closed.sql
+new file mode 100644
+index 0000000000000000000000000000000000000000..6d40484656fac52517cc5dee78e414e1e6708322
+--- /dev/null
++++ b/app/src/main/resources/db/migration/V3__account_closed.sql
+@@ -0,0 +1,2 @@
++-- Closed accounts keep their history but take no new postings and leave the owner's list.
++alter table account add column closed_at timestamptz;

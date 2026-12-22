@@ -1,0 +1,177 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 17:24:19 -0400
+Subject: [PATCH] H-05: Show transfer counterparties in the transaction history
+
+---
+ .../ledger/api/AccountController.java         |  7 ++++++-
+ .../ledger/api/TransactionController.java     |  8 ++++++-
+ .../dev/authguard/ledger/api/dto/ApiDtos.java | 21 +++++++++++++++++--
+ .../ledger/repository/AccountRepository.java  |  4 ++++
+ .../ledger/service/TransactionService.java    | 16 ++++++++++++++
+ 5 files changed, 52 insertions(+), 4 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/AccountController.java b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+index d30646b554a5060828021006589f1968b2157802..5d7eea8806a2cdf3aad46fb35553ace9ce7a5c4d 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/AccountController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+@@ -6,6 +6,7 @@ import dev.authguard.ledger.api.dto.ApiDtos.PageResponse;
+ import dev.authguard.ledger.api.dto.ApiDtos.PostTransactionRequest;
+ import dev.authguard.ledger.api.dto.ApiDtos.TransactionResponse;
+ import dev.authguard.ledger.domain.Account;
++import dev.authguard.ledger.domain.LedgerTransaction;
+ import dev.authguard.ledger.security.AuthenticatedUser;
+ import dev.authguard.ledger.service.AccountService;
+ import dev.authguard.ledger.service.TransactionService;
+@@ -13,6 +14,8 @@ import jakarta.validation.Valid;
+ import jakarta.validation.constraints.Max;
+ import jakarta.validation.constraints.Min;
+ import java.util.List;
++import java.util.Map;
++import org.springframework.data.domain.Page;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.access.prepost.PreAuthorize;
+ import org.springframework.web.bind.annotation.DeleteMapping;
+@@ -71,7 +74,9 @@ public class AccountController {
+             @PathVariable long id,
+             @RequestParam(defaultValue = "0") @Min(0) int page,
+             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+-        return PageResponse.from(transactionService.listForAccount(id, caller, page, size), TransactionResponse::from);
++        Page<LedgerTransaction> transactions = transactionService.listForAccount(id, caller, page, size);
++        Map<Long, Account> counterparties = transactionService.counterparties(transactions.getContent());
++        return PageResponse.from(transactions, t -> TransactionResponse.from(t, counterparties));
+     }
+ 
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+diff --git a/app/src/main/java/dev/authguard/ledger/api/TransactionController.java b/app/src/main/java/dev/authguard/ledger/api/TransactionController.java
+index 886f56169b72bb7bb6db59dd47b5923dbfcd8bed..ed31f999505502326d24a2a23ce00dc483f9f127 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/TransactionController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/TransactionController.java
+@@ -3,6 +3,8 @@ package dev.authguard.ledger.api;
+ import dev.authguard.ledger.api.dto.ApiDtos.PageResponse;
+ import dev.authguard.ledger.api.dto.ApiDtos.TransactionResponse;
+ import dev.authguard.ledger.api.dto.ApiDtos.TransferRequest;
++import dev.authguard.ledger.domain.Account;
++import dev.authguard.ledger.domain.LedgerTransaction;
+ import dev.authguard.ledger.security.AuthenticatedUser;
+ import dev.authguard.ledger.service.TransactionService;
+ import jakarta.validation.Valid;
+@@ -11,6 +13,8 @@ import jakarta.validation.constraints.Min;
+ import jakarta.validation.constraints.NotBlank;
+ import jakarta.validation.constraints.Size;
+ import java.util.List;
++import java.util.Map;
++import org.springframework.data.domain.Page;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.access.prepost.PreAuthorize;
+ import org.springframework.web.bind.annotation.GetMapping;
+@@ -38,7 +42,9 @@ public class TransactionController {
+             @RequestParam(required = false) Long accountId,
+             @RequestParam(defaultValue = "0") @Min(0) int page,
+             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+-        return PageResponse.from(transactionService.listOwn(accountId, caller, page, size), TransactionResponse::from);
++        Page<LedgerTransaction> transactions = transactionService.listOwn(accountId, caller, page, size);
++        Map<Long, Account> counterparties = transactionService.counterparties(transactions.getContent());
++        return PageResponse.from(transactions, t -> TransactionResponse.from(t, counterparties));
+     }
+ 
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+diff --git a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+index c4a64c65c7caa8f33d9f92ee9940a70c188c4b7a..1855944516a940783a48a45f39ad52845bae842c 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
++++ b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Size;
+ import java.math.BigDecimal;
+ import java.time.Instant;
+ import java.util.List;
++import java.util.Map;
+ import java.util.function.Function;
+ import org.springframework.data.domain.Page;
+ 
+@@ -76,11 +77,27 @@ public final class ApiDtos {
+         }
+     }
+ 
++    /** The other side of a transfer, so the history can show who the money came from or went to. */
++    public record CounterpartyResponse(long accountId, String ownerName, String ownerEmail) {
++        public static CounterpartyResponse from(Account account) {
++            return new CounterpartyResponse(account.getId(), account.getOwner().getDisplayName(),
++                    account.getOwner().getEmail());
++        }
++    }
++
+     public record TransactionResponse(long id, long accountId, TransactionType type, BigDecimal amount,
+-                                      String description, Long counterpartyAccountId, Instant createdAt) {
++                                      String description, Long counterpartyAccountId,
++                                      CounterpartyResponse counterparty, Instant createdAt) {
+         public static TransactionResponse from(LedgerTransaction t) {
++            return from(t, Map.of());
++        }
++
++        /** {@code counterparties}: transfer counterparty accounts by id, owners loaded. */
++        public static TransactionResponse from(LedgerTransaction t, Map<Long, Account> counterparties) {
++            Account other = t.getCounterpartyAccountId() == null ? null : counterparties.get(t.getCounterpartyAccountId());
+             return new TransactionResponse(t.getId(), t.getAccountId(), t.getType(), t.getAmount(),
+-                    t.getDescription(), t.getCounterpartyAccountId(), t.getCreatedAt());
++                    t.getDescription(), t.getCounterpartyAccountId(),
++                    other == null ? null : CounterpartyResponse.from(other), t.getCreatedAt());
+         }
+     }
+ 
+diff --git a/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java b/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java
+index eba614768e3bb83b240e32bee9ff4a9316b2276e..8b418960a7c87b30e11edc2c0053797c5ccb5659 100644
+--- a/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java
++++ b/app/src/main/java/dev/authguard/ledger/repository/AccountRepository.java
+@@ -2,6 +2,7 @@ package dev.authguard.ledger.repository;
+ 
+ import dev.authguard.ledger.domain.Account;
+ import jakarta.persistence.LockModeType;
++import java.util.Collection;
+ import java.util.List;
+ import java.util.Optional;
+ import org.springframework.data.jpa.repository.JpaRepository;
+@@ -14,6 +15,9 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
+ 
+     List<Account> findAllByOrderByIdAsc();
+ 
++    @Query("select a from Account a join fetch a.owner where a.id in :ids")
++    List<Account> findWithOwnerByIdIn(Collection<Long> ids);
++
+     /** Row lock (SELECT ... FOR UPDATE) so concurrent balance changes serialize. */
+     @Lock(LockModeType.PESSIMISTIC_WRITE)
+     @Query("select a from Account a where a.id = :id")
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index f720eb0856316fa0660c7486b4cd383bb5248099..5c636fb43acf44e531a410278dcd6b32f5d2f2ae 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -7,7 +7,11 @@ import dev.authguard.ledger.repository.AccountRepository;
+ import dev.authguard.ledger.repository.TransactionRepository;
+ import dev.authguard.ledger.security.AuthenticatedUser;
+ import java.math.BigDecimal;
++import java.util.Collection;
+ import java.util.List;
++import java.util.Map;
++import java.util.Objects;
++import java.util.stream.Collectors;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.PageRequest;
+ import org.springframework.stereotype.Service;
+@@ -55,6 +59,18 @@ public class TransactionService {
+         return transactions.findAllOwnedBy(caller.id(), PageRequest.of(page, size));
+     }
+ 
++    /** Counterparty accounts of the given transfers, owners loaded, by account id (one query). */
++    @Transactional(readOnly = true)
++    public Map<Long, Account> counterparties(Collection<LedgerTransaction> items) {
++        List<Long> ids = items.stream().map(LedgerTransaction::getCounterpartyAccountId)
++                .filter(Objects::nonNull).distinct().toList();
++        if (ids.isEmpty()) {
++            return Map.of();
++        }
++        return accounts.findWithOwnerByIdIn(ids).stream()
++                .collect(Collectors.toMap(Account::getId, account -> account));
++    }
++
+     @Transactional(readOnly = true)
+     public List<LedgerTransaction> search(String text, AuthenticatedUser caller) {
+         return transactions.searchOwnedByDescription(caller.id(), text, SEARCH_LIMIT);

@@ -145,7 +145,7 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 
 ## D12. The vulnerable branch, ground truth and exploit tests (2026-12-21)
 
-**Branch model.** `vulnerable` is `main` plus one commit per planted flaw, each titled `VULN-NN: ...`. It is rebased onto `main` whenever `main` changes, so the only difference between the branches is the planted flaws. Test sources are identical on both branches; `benchmark/verify_exploits.py` refuses to run if they differ or if `vulnerable` is not based on the current `main`. The planted code carries no comments that point at the flaw, so scanners get no hints. The branch is never pushed to any deployment target.
+**Branch model.** (Since D13 the branch is built from patch files instead of being rebased by hand; the rest of this record still holds.) `vulnerable` is `main` plus one commit per planted flaw, each titled `VULN-NN: ...`. It is rebased onto `main` whenever `main` changes, so the only difference between the branches is the planted flaws. Test sources are identical on both branches; `benchmark/verify_exploits.py` refuses to run if they differ or if `vulnerable` is not based on the current `main`. The planted code carries no comments that point at the flaw, so scanners get no hints. The branch is never pushed to any deployment target.
 
 **Ground truth.** `benchmark/ground-truth.yaml` lists every flaw with id, file, line, a unique `anchor` (text on that line), endpoint, CWE list, OWASP category and a one-line description. Line numbers are never typed by hand: `benchmark/ground_truth.py --ref vulnerable --fix` computes them from the anchors, and `make ground-truth` fails if any is stale. For a flaw that is a missing check, the location is where the check belongs.
 
@@ -155,22 +155,21 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 
 **Secret flaws.** VULN-05 (HS256 signing secret) and VULN-10 (AWS key pair) are fake and listed with `planted_value` in the ground truth. VULN-10 uses `AKIAFAKEQ7RZ4M2XWT6N` rather than `AKIAFAKEFAKEFAKEFAKE` because Gitleaks' default AWS rule ignores the low-entropy form (D10); a planted secret that no default scanner can see would only measure the entropy filter. The VULN-05 exploit test reads the secret from the ground truth file instead of repeating it in test code.
 
-## D13. Open: the vulnerable branch on a GitHub remote (noted 2026-12-21, decide before Phase 6)
+## D13. Planted flaws as patch files; the fake AWS key on a GitHub remote (decided 2026-12-22)
 
-**Status.** Open. No remote exists yet. Both points below must be settled before the Phase 6 pipeline is pushed.
+**Status.** Decided by the user before Phase 5. Replaces the open questions recorded on 2026-12-21.
 
-**1. Push protection may block the fake AWS key.** GitHub secret scanning push protection can reject a push that contains a string matching a supported secret pattern, and VULN-10 deliberately uses a realistic-looking key (`AKIAFAKEQ7RZ4M2XWT6N`, see D10 and D12). Whether this exact value is blocked has not been tested. Options:
-- (a) When the first push is blocked, use GitHub's bypass with the reason "used in tests" for that one value, and record the bypass here. The key stays on the branch as it is.
-- (b) Do not push `vulnerable` at all. CI checks out `main` and rebuilds the vulnerable tree from a committed patch series. The patch contains the same key, so this only helps if the patch is stored in a form that the pattern does not match, which in turn changes what the scanners see. Not preferred.
-- (c) Push `vulnerable` only to a separate private repository used for the benchmark.
+**Patches are the source of truth.** Every planted flaw is one patch file: `benchmark/flaws/vulnerable/VULN-NN.patch` and `benchmark/flaws/holdout/H-NN.patch`, committed on `main`. `benchmark/flaws.py build --set <set>` (and `make flaws`) applies a set's patches in id order on top of `main` with `git am --3way` and points the local branch `vulnerable` or `holdout` at the result. The branches are build output: they are rebuilt whenever they are needed, never edited by hand and never pushed, so `main` can move freely and **no force-push is ever needed**. CI builds them the same way from a checkout of `main`.
 
-Whatever is chosen, the repository visibility must be decided with rule 3 in mind: pushing source is not a deployment, but no workflow may ever deploy or publish a build of `vulnerable`.
+**Reproducible.** Builds use a fixed committer identity and the patch's author date as committer date, so the same `main` and the same patches always produce the same commit ids. The patch flow was proven before the switch: the 19 patches exported from the hand-rebased branch rebuilt a tree identical to it (`flaws.py check`). The old branch is kept locally as `vulnerable-pre-patches` until the user removes it.
 
-**2. Rebasing means force-pushes.** D12 rebases `vulnerable` onto `main` after every `main` commit, which rewrites its history. Options:
-- (a) Keep rebasing and push with `git push --force-with-lease origin vulnerable`. Branch protection applies to `main` only; `vulnerable` stays unprotected.
-- (b) Once a remote exists, switch from rebase to `git merge main` on `vulnerable`, so every push is a fast-forward. `benchmark/verify_exploits.py` only requires that `main` is an ancestor of `vulnerable` and that test sources are identical, so it works unchanged; `git log main..vulnerable` then also shows merge commits next to the 18 flaw commits.
+**Guards.** `flaws.py` refuses a patch that touches tests, `authguard-rules/`, `authguard-testgen/`, `benchmark/` or `.github/` (test sources must stay identical, D12), a patch whose subject does not start with its flaw id, and a set whose patches do not match its ground-truth ids one to one.
 
-**Related.** Every commit of `benchmark/results/` on `main` makes `vulnerable` need another rebase, and the report then names a `main` commit that is one behind. The report records the exact commits it tested, so this is correct but noisy; a fix (for example recording the tested source tree instead of commit ids) can be decided together with the points above.
+**Changing a flaw.** Build the set, make a worktree of the branch, amend the flaw's commit there, then `flaws.py export --set <set> --from-ref <commit>`. When a change on `main` makes a patch stop applying, `make flaws` fails and names the patch; it is refreshed the same way.
+
+**Fake AWS key and GitHub push protection.** VULN-10's key (`AKIAFAKEQ7RZ4M2XWT6N`) now lives in `benchmark/flaws/vulnerable/VULN-10.patch` on `main`, so it travels with every push of `main`. When the GitHub remote is added and push protection blocks the first push, the user grants **one** bypass for this value with the reason "used in tests", and the bypass is recorded here (date and the alert it closed). The value is fake and listed in `benchmark/ground-truth.yaml`. Gitleaks on `main` ignores `benchmark/flaws/` by path (`.gitleaks.toml`, the same reasoning as for the ground truth file, D10); a planted secret in application code is still found on the built branch.
+
+**Reports.** Every results commit moves `main`; the built branches simply follow on the next build. Reports record the commits they tested.
 
 ## D14. AuthGuard rules: design (2026-12-21)
 
@@ -203,6 +202,12 @@ Whatever is chosen, the repository visibility must be decided with rule 3 in min
 
 The user may pick or approve the holdout flaws before they are planted, which removes the planter's knowledge of the rules from the choice.
 
+**Amended 2026-12-22 (user's decision before Phase 5).** The tag `authguard-freeze` is on `924a553` (end of Phase 4). The user chose the five holdout flaws H-01 to H-05. They are planted as patches (`benchmark/flaws/holdout/`, D13) and listed in `benchmark/ground-truth.yaml` with `holdout: true` and ids `H-NN`, instead of a separate holdout file. Their exploit tests are in `HoldoutExploitIT` on `main`. They were planted without opening or changing any rule, the policy or the generator. The planter did write those rules in Phases 3 and 4, so the planter's knowledge of them cannot be removed; the user's choice of the flaws is what limits it.
+
+To give H-05 something to leak, `main` gained a user email field (schema, entity, `/api/me` and the admin user list) before the holdout patches were written. No endpoint was added on `main`, so the frozen policy still covers it.
+
+**Change control after the freeze.** No change to `authguard-rules/` or `authguard-testgen/` without the user's approval. Every approved change is listed in the README section "Changes after the freeze", and results from before and after it are reported separately.
+
 **Reporting.** Phase 5 reports detection for the original set (VULN-NN) and for the holdout set (HOLD-NN) in separate tables, for every tool. A combined figure, if shown, always appears next to the two separate ones.
 
 ## D16. Authorization test generator: endpoint source and test style (2026-12-22)
@@ -216,3 +221,29 @@ The user may pick or approve the holdout flaws before they are planted, which re
 **Policy from intent.** `authguard-testgen/policies/ledger-api.yaml` follows the endpoint table and D7, not the current code. It is identical on `main` and `vulnerable` (checked by `benchmark/verify_authz.py`) and frozen with the rules (D15).
 
 **How a planted flaw counts as caught.** `benchmark/verify_authz.py` maps failed checks to ground-truth flaws by endpoint. It reports "access granted" only when a request that the policy says must be refused got a 2xx, and "flagged only" when the endpoint failed a check without such proof (a coverage failure, or a probe answered with another error status). Phase 5 scoring will use the same distinction.
+
+## D17. Scoring rule (user's decision, 2026-12-22, written before any score)
+
+**Rule (the user's).** A finding matches a flaw if it is in the same class and method as the flaw, OR on the same endpoint (HTTP method and path). Line numbers are reported but never used for matching. Each flaw counts once per tool. A finding that matches no flaw is a false positive.
+
+**How it is applied** (`benchmark/score.py`):
+- A flaw's class and member are in `benchmark/ground-truth.yaml`, computed from its anchor by `benchmark/javasrc.py`. "Method" covers methods, constructors (`<init>`) and fields: VULN-05 is a field.
+- A finding's class and member come from the tool where it reports them (ArchUnit messages name the member; a lambda body `lambda$name$0` belongs to `name`). For findings that report only a file and line (Semgrep), `javasrc.py` finds the enclosing class and member in that file on the scanned branch. This is the only use of a line number.
+- Endpoints compare HTTP method and path template; query strings are ignored, path variables match any value (a ZAP URL `/api/accounts/7` is on `GET /api/accounts/{id}`). Only flaws whose endpoint is one method and one path take part in endpoint matching; VULN-04, VULN-05 and VULN-14 name "all" or "any" endpoints and match by class and member only.
+- **Addition for flaws with no class, member or endpoint** (VULN-09 dependency, VULN-10 config secret, VULN-11 Dockerfile, VULN-12 Terraform): a finding matches if it is in the same file. Without this, no tool could ever match them and every true finding there would count as a false positive. This addition is the scorer's, flagged to the user with the Phase 5 results.
+- A finding may match several flaws; each matched flaw counts once for that tool.
+- Each set is scored on its own branch: original flaws on `vulnerable`, holdout flaws on `holdout`. On `holdout`, a finding that matches no holdout flaw is a false positive, including findings that would match an original flaw (those flaws are not on that branch).
+- "Caught only by AuthGuard": flaws AuthGuard matches and no other tool in the table matches.
+
+**Known weakness, reported rather than patched.** The rule matches by location only, not by kind of weakness, so an unrelated finding on a flawed endpoint (for example a missing header) counts as catching that flaw. The results list, for every caught flaw, the findings that matched it, so such matches are visible.
+
+## D18. Benchmark setup: tools, targets and what counts as one finding (2026-12-22, before any score)
+
+**Runs.** Each tool runs on the built `vulnerable` and `holdout` branches, in worktrees, with the rules, policy and generator checked against the `authguard-freeze` tag first. Raw output goes to `benchmark/results/raw/<branch>/`, wall-clock time per tool run to the same folder. Times include builds; images are pulled before timing starts.
+
+**Semgrep, default rules.** The public `p/default` ruleset from the Semgrep registry is downloaded once (the only network call of the benchmark; it fetches rules and sends no code) and cached under `$AUTHGUARD_CACHE/semgrep/`; its SHA-256 and rule count are recorded with the results. The scan itself runs offline with the pinned image (`--network none`, metrics off). Targets: the shipped code and deployment files, the same on every branch: `app/src/main`, `app/pom.xml`, `app/Dockerfile`, `compose.yaml`, `infra/terraform`. One finding = one Semgrep result.
+
+**OWASP ZAP.** The branch's stack is built and started with Docker Compose under its own project name, with the JWT lifetime raised to 4 hours so the token outlives the scan. ZAP runs in the ledger-api container's network namespace and targets `http://localhost:8080` only. Both scans send alice's bearer token (a USER, obtained from the dev login). Baseline scan: spider plus passive rules from the root. API scan: an OpenAPI document generated from the branch's controller source by `benchmark/zap/openapi_from_source.py`, so ZAP gets every routed endpoint, including ones the README does not document; this stands in for a springdoc spec without adding springdoc to the app. One finding = one ZAP alert type on one endpoint (method plus path template), from either scan, with risk Low, Medium or High; Informational alerts are not counted, as ZAP does not present them as vulnerabilities.
+
+**AuthGuard.** The frozen rules and generator, run as in Phases 3 and 4: ArchUnit rules (one finding per violation), AuthGuard Semgrep rules on `app/src/main` (one per result) and the generated authorization checks (one per failed check). AuthGuard's score is the union of the three; each part is also shown on its own.
+

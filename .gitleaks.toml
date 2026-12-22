@@ -14,3 +14,7 @@ regexes = ['''\b(alice|bob|admin)-(dev|test)-password\b''']
 [[allowlists]]
 description = "benchmark/ground-truth.yaml lists the planted fake secrets on purpose; findings in the app code still count."
 paths = ['''(^|/)benchmark/ground-truth\.yaml$''']
+
+[[allowlists]]
+description = "benchmark/flaws/ holds the planted flaws as patch files, fake secrets included (decisions D13); findings on the built branches still count."
+paths = ['''(^|/)benchmark/flaws/''']

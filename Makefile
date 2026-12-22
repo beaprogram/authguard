@@ -30,7 +30,7 @@ flaws-check: ## Check that every flaw patch still applies on main
 	$(ENV) uv run --quiet benchmark/flaws.py check --set holdout
 
 ground-truth: flaws ## Check benchmark/ground-truth.yaml anchors and line numbers against the vulnerable and holdout branches
-	$(ENV) uv run --quiet benchmark/ground_truth.py --ref vulnerable
+	$(ENV) uv run --quiet benchmark/ground_truth.py --ref vulnerable --holdout-ref holdout
 
 rules: ## Run AuthGuard rules (ArchUnit + custom Semgrep) on this checkout, without ledger-api's own tests
 	@status=0; \
@@ -51,8 +51,9 @@ authz: ## Run the generated authorization checks (policy x endpoints x personas)
 authz-verify: flaws ## Run the generated checks on main and on vulnerable (in worktrees); write benchmark/results/authz-verification.*
 	$(ENV) uv run --quiet benchmark/verify_authz.py
 
-exploits: ground-truth ## Run every exploit test on main and on vulnerable (in worktrees); write benchmark/results/exploit-verification.*
-	$(ENV) uv run --quiet benchmark/verify_exploits.py
+exploits: ground-truth ## Exploit tests on main vs vulnerable and main vs holdout (in worktrees); write benchmark/results/exploit-verification*.*
+	$(ENV) uv run --quiet benchmark/verify_exploits.py --set vulnerable
+	$(ENV) uv run --quiet benchmark/verify_exploits.py --set holdout
 
 threat-model: ## Regenerate the Threat Dragon JSON and threats.md from threat-model/threats.yaml
 	$(ENV) uv run --quiet threat-model/generate.py

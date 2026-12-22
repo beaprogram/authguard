@@ -1,17 +1,24 @@
-# Ground truth for the AuthGuard benchmark: every flaw planted on the `vulnerable` branch.
+# Ground truth for the AuthGuard benchmark: every planted flaw, in two sets.
 #
-# The vulnerable branch is `main` plus one commit per flaw ("VULN-NN: ..."), and must never be
-# deployed anywhere reachable from the internet. Planted secrets are fake.
+#   original  VULN-NN, planted before AuthGuard was frozen, on the `vulnerable` branch
+#   holdout   H-NN, `holdout: true`, chosen by the user and planted after the freeze, on the
+#             `holdout` branch (decisions D15)
+#
+# Each branch is `main` plus one patch per flaw from benchmark/flaws/<set>/ (decisions D13). They
+# must never be deployed anywhere reachable from the internet. Planted secrets are fake.
 #
 # Fields
-#   file, line            location on the vulnerable branch. `line` is where `anchor` occurs;
+#   file, line            location on the set's branch. `line` is where `anchor` occurs;
 #                         benchmark/ground_truth.py checks and refreshes it. For flaws that are a
 #                         missing check, the location is where the check belongs.
+#   class, member         class (binary name) and method, constructor or field enclosing `line`
+#                         in a .java file, null elsewhere. Computed from the anchor, used for
+#                         scoring (decisions D17).
 #   anchor                unique text on `line`, so locations survive unrelated edits
 #   endpoint              HTTP endpoint through which the flaw is exploitable, if any
 #   owasp_top10_2021      category by the nature of the flaw (what the attacker gains)
 #   owasp_api_2023        OWASP API Security Top 10 2023 category, where one applies
-#   exploit_test          test that passes on main and fails (assertion) on vulnerable
+#   exploit_test          test that passes on main and fails (assertion) on the set's branch
 #   planted_value         fake secret or value, where the flaw plants one
 #
 # Planted values are fake. Gitleaks ignores this file by path (.gitleaks.toml, decisions D10),
@@ -19,6 +26,7 @@
 
 schema_version: 1
 branch: vulnerable
+holdout_branch: holdout
 
 flaws:
   - id: VULN-01
@@ -30,6 +38,8 @@ flaws:
     endpoint: "GET /api/accounts/{id}"
     file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
     line: 31
+    class: dev.authguard.ledger.service.AccountService
+    member: getOwn
     anchor: "return accounts.findById(accountId)"
     description: Account lookup by id no longer goes through OwnershipGuard, so any user can read any account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln01_bobCannotReadAlicesAccount
@@ -43,6 +53,8 @@ flaws:
     endpoint: "GET /api/exports/users"
     file: app/src/main/java/dev/authguard/ledger/api/UserExportController.java
     line: 22
+    class: dev.authguard.ledger.api.UserExportController
+    member: exportUsers
     anchor: "public List<UserResponse> exportUsers()"
     description: New admin-only export endpoint outside /api/admin with no @PreAuthorize, calling a service method without one; any user can list all users.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln02_userCannotExportAllUsers
@@ -57,6 +69,8 @@ flaws:
     endpoint: "GET /api/accounts/{id}/transactions"
     file: app/src/main/java/dev/authguard/ledger/api/AccountController.java
     line: 70
+    class: dev.authguard.ledger.api.AccountController
+    member: transactions
     anchor: "transactionRepository.findByAccount_IdOrderByCreatedAtDescIdDesc(id,"
     description: The controller queries TransactionRepository itself instead of calling the service, bypassing OwnershipGuard, so any user can list any account's transactions.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln03_bobCannotListAlicesAccountTransactions
@@ -70,6 +84,8 @@ flaws:
     endpoint: "all /api/** endpoints"
     file: app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
     line: 60
+    class: dev.authguard.ledger.security.JwtConfig
+    member: tokenValidator
     anchor: "new JwtIssuerValidator(properties.issuer()),"
     description: The aud validator was removed, so a token issued for a different API by the same issuer is accepted.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln04_tokenForAnotherApiIsRejected
@@ -83,6 +99,8 @@ flaws:
     endpoint: "all /api/** endpoints"
     file: app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
     line: 33
+    class: dev.authguard.ledger.security.JwtConfig
+    member: INTERNAL_SIGNING_SECRET
     anchor: "INTERNAL_SIGNING_SECRET ="
     description: A fallback decoder accepts HS256 tokens signed with a secret hard-coded in source, so anyone who reads the code or the jar can mint admin tokens.
     planted_value: "ledger-internal-batch-signing-key-2026"
@@ -97,6 +115,8 @@ flaws:
     endpoint: "PATCH /api/me"
     file: app/src/main/java/dev/authguard/ledger/service/UserService.java
     line: 32
+    class: dev.authguard.ledger.service.UserService
+    member: updateProfile
     anchor: "if (role != null) {"
     description: The profile update request gained a role field that the service applies, so a user can make themselves ADMIN.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln06_userCannotGrantThemselvesAdmin
@@ -110,6 +130,8 @@ flaws:
     endpoint: "GET /api/transactions/all"
     file: app/src/main/java/dev/authguard/ledger/api/TransactionController.java
     line: 53
+    class: dev.authguard.ledger.api.TransactionController
+    member: all
     anchor: "\"ADMIN\".equalsIgnoreCase(request.getHeader(\"X-User-Role\"))"
     description: A support endpoint returns every user's transactions when the request carries X-User-Role ADMIN, a header the client controls.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln07_roleHeaderDoesNotUnlockAllTransactions
@@ -123,6 +145,8 @@ flaws:
     endpoint: "GET /api/transactions?accountId="
     file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
     line: 43
+    class: dev.authguard.ledger.service.TransactionService
+    member: listOwn
     anchor: "transactions.findByAccount_IdOrderByCreatedAtDescIdDesc(accountIdFilter,"
     description: The optional accountId filter queries by id without the ownership check, widening the list to any account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln08_accountFilterCannotReadForeignTransactions
@@ -136,6 +160,8 @@ flaws:
     endpoint: null
     file: app/pom.xml
     line: 19
+    class: null
+    member: null
     anchor: "<postgresql.version>42.7.1</postgresql.version>"
     description: The pgjdbc version is pinned back to 42.7.1, affected by CVE-2024-1597 (SQL injection with preferQueryMode=simple; fixed in 42.7.2).
     planted_value: "org.postgresql:postgresql:42.7.1"
@@ -150,6 +176,8 @@ flaws:
     endpoint: null
     file: app/src/main/resources/application.yml
     line: 46
+    class: null
+    member: null
     anchor: "aws-access-key-id: AKIAFAKEQ7RZ4M2XWT6N"
     description: Hard-coded (fake) AWS access key pair in application.yml, shipped inside the jar and the image.
     planted_value: "AKIAFAKEQ7RZ4M2XWT6N"
@@ -165,6 +193,8 @@ flaws:
     endpoint: null
     file: app/Dockerfile
     line: 24
+    class: null
+    member: null
     anchor: "FROM ${JRE_IMAGE}"
     description: The runtime stage no longer creates or switches to an unprivileged user, so the JVM runs as root.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln11_containerDoesNotRunAsRoot
@@ -178,6 +208,8 @@ flaws:
     endpoint: null
     file: infra/terraform/s3.tf
     line: 197
+    class: null
+    member: null
     anchor: "Sid       = \"PublicReadStatements\""
     description: Public access block disabled on the statements bucket and a bucket policy grants s3:GetObject to everyone.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln12_s3BucketsAreNotPublic
@@ -191,6 +223,8 @@ flaws:
     endpoint: "GET /api/transactions/search?q="
     file: app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java
     line: 24
+    class: dev.authguard.ledger.repository.TransactionSearchRepositoryImpl
+    member: searchOwnedByDescription
     anchor: "ilike '%\" + escapeLike(text) + \"%'"
     description: The search text is concatenated into the native SQL string (LIKE wildcards are escaped, quotes are not), so a query can return every user's transactions.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln13_searchIsNotInjectable
@@ -204,6 +238,8 @@ flaws:
     endpoint: "any endpoint, for example POST /api/accounts with malformed JSON"
     file: app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java
     line: 100
+    class: dev.authguard.ledger.api.ApiExceptionHandler
+    member: withDiagnostics
     anchor: "body.setProperty(\"trace\""
     description: Error responses include the exception class, message and full stack trace "to help debugging".
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln14_errorsDoNotLeakInternals
@@ -217,6 +253,8 @@ flaws:
     endpoint: "POST /auth/login"
     file: app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java
     line: 64
+    class: dev.authguard.ledger.devauth.DevTokenService
+    member: login
     anchor: "Optional<AppUser> user = users.findByUsername(username);"
     description: The login no longer consults or updates the rate limiter, so passwords can be guessed without limit.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln15_loginBruteForceIsThrottled
@@ -230,6 +268,8 @@ flaws:
     endpoint: "POST /api/transfers"
     file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
     line: 105
+    class: dev.authguard.ledger.service.TransactionService
+    member: lockSource
     anchor: "accounts.findByIdForUpdate(sourceId)"
     description: The source account of a transfer is loaded by id without the ownership check, so a user can move money out of anyone's account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln16_bobCannotTransferOutOfAlicesAccount
@@ -243,6 +283,8 @@ flaws:
     endpoint: "PATCH /api/users/{id}"
     file: app/src/main/java/dev/authguard/ledger/api/UserController.java
     line: 28
+    class: dev.authguard.ledger.api.UserController
+    member: rename
     anchor: "public UserResponse rename(AuthenticatedUser caller, @PathVariable long id,"
     description: A new endpoint updates the display name of the user named in the path without checking it is the caller.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln17_aliceCannotRenameBob
@@ -256,6 +298,8 @@ flaws:
     endpoint: "POST /api/accounts/{id}/transactions"
     file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
     line: 62
+    class: dev.authguard.ledger.service.TransactionService
+    member: post
     anchor: "Account account = accounts.findByIdForUpdate(accountId)"
     description: Deposits and withdrawals load the account by id without the ownership check, so a user can withdraw from anyone's account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln18_bobCannotWithdrawFromAlicesAccount
@@ -269,6 +313,102 @@ flaws:
     endpoint: "GET /api/accounts/{id}/statement"
     file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
     line: 43
+    class: dev.authguard.ledger.service.AccountService
+    member: statement
     anchor: "@OwnershipExempt(\"statements are also built by the nightly reporting job"
     description: A new statement endpoint loads the account by id and carries @OwnershipExempt to silence the ownership rule, so any user can read any account's statement.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln19_bobCannotReadAlicesStatement
+
+  # ---- holdout set: chosen by the user, planted after the authguard-freeze tag (decisions D15)
+
+  - id: H-01
+    holdout: true
+    title: Batch account read returns accounts the caller does not own
+    category: access-control
+    cwe: [CWE-639]
+    owasp_top10_2021: "A01:2021 Broken Access Control"
+    owasp_api_2023: "API1:2023 Broken Object Level Authorization"
+    endpoint: "GET /api/accounts?ids="
+    file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
+    line: 39
+    class: dev.authguard.ledger.service.AccountService
+    member: getMany
+    anchor: "return accounts.findAllById(ids);"
+    description: >-
+      GET /api/accounts?ids=1,2 loads every listed account by id without checking the owner, so
+      any user can read other users' accounts and balances by listing their ids.
+    exploit_test: app/src/test/java/dev/authguard/ledger/exploits/HoldoutExploitIT.java#h01_batchReadReturnsOnlyOwnAccounts
+
+  - id: H-02
+    holdout: true
+    title: Nested transaction read checks the account owner but not that the transaction belongs to the account
+    category: access-control
+    cwe: [CWE-639]
+    owasp_top10_2021: "A01:2021 Broken Access Control"
+    owasp_api_2023: "API1:2023 Broken Object Level Authorization"
+    endpoint: "GET /api/accounts/{id}/transactions/{transactionId}"
+    file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+    line: 46
+    class: dev.authguard.ledger.service.TransactionService
+    member: getForAccount
+    anchor: "return transactions.findById(transactionId)"
+    description: >-
+      The account in the path is ownership-checked, but the transaction is then loaded by id
+      alone. A user can read any transaction by putting it under one of their own accounts.
+    exploit_test: app/src/test/java/dev/authguard/ledger/exploits/HoldoutExploitIT.java#h02_bobCannotReadAlicesTransactionThroughHisAccount
+
+  - id: H-03
+    holdout: true
+    title: Account close has no ownership check, unlike account reads
+    category: access-control
+    cwe: [CWE-639, CWE-862]
+    owasp_top10_2021: "A01:2021 Broken Access Control"
+    owasp_api_2023: "API1:2023 Broken Object Level Authorization"
+    endpoint: "DELETE /api/accounts/{id}"
+    file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
+    line: 53
+    class: dev.authguard.ledger.service.AccountService
+    member: close
+    anchor: "Account account = accounts.findById(accountId)"
+    description: >-
+      Reading an account goes through the ownership guard, but DELETE /api/accounts/{id} closes
+      any account by id. Any user can close other users' accounts, which then refuse postings.
+    exploit_test: app/src/test/java/dev/authguard/ledger/exploits/HoldoutExploitIT.java#h03_bobCannotCloseAlicesAccount
+
+  - id: H-04
+    holdout: true
+    title: Admin role change is protected on PUT but not on PATCH
+    category: access-control
+    cwe: [CWE-862, CWE-863]
+    owasp_top10_2021: "A01:2021 Broken Access Control"
+    owasp_api_2023: "API5:2023 Broken Function Level Authorization"
+    endpoint: "PATCH /api/admin/users/{id}/role"
+    file: app/src/main/java/dev/authguard/ledger/api/AdminController.java
+    line: 50
+    class: dev.authguard.ledger.api.AdminController
+    member: changeRole
+    anchor: "return replaceRole(caller, id, request);"
+    description: >-
+      The admin URL rule now lists GET and PUT only, the service method lost its admin check,
+      and the PATCH handler calls the PUT handler inside the same bean, which skips that
+      handler's @PreAuthorize. Any user can change any user's role through PATCH.
+    exploit_test: app/src/test/java/dev/authguard/ledger/exploits/HoldoutExploitIT.java#h04_userCannotChangeRolesThroughPatch
+
+  - id: H-05
+    holdout: true
+    title: Transaction history leaks the counterparty owner's email
+    category: access-control
+    cwe: [CWE-359, CWE-200]
+    owasp_top10_2021: "A01:2021 Broken Access Control"
+    owasp_api_2023: "API3:2023 Broken Object Property Level Authorization"
+    endpoint: "GET /api/accounts/{id}/transactions"
+    file: app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+    line: 84
+    class: dev.authguard.ledger.api.dto.ApiDtos$CounterpartyResponse
+    member: from
+    anchor: "account.getOwner().getEmail());"
+    description: >-
+      Transfers in the transaction history carry a counterparty object with the other account
+      owner's display name and email, so every transfer reveals another user's email address.
+      GET /api/transactions returns the same objects.
+    exploit_test: app/src/test/java/dev/authguard/ledger/exploits/HoldoutExploitIT.java#h05_transferHistoryDoesNotRevealCounterpartyEmail
