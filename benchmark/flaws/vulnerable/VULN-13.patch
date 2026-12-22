@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:26:39 -0400
+Subject: [PATCH] VULN-13: Build the search query with the pattern inline
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../repository/TransactionSearchRepositoryImpl.java    | 10 ++++------
+ 1 file changed, 4 insertions(+), 6 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java b/app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java
+index 6e5fa1c00825ade591ffe185e39c609ae3c725d9..5226e129d5cc470078c69e3d1453fc2d025fb94c 100644
+--- a/app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java
++++ b/app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java
+@@ -8,14 +8,10 @@ import java.util.List;
+ class TransactionSearchRepositoryImpl implements TransactionSearchRepository {
+ 
+     // Native SQL on purpose: Postgres ILIKE with an explicit ESCAPE clause.
+-    // User input is only ever passed as a bind parameter, never concatenated.
+     private static final String SEARCH_SQL = """
+             select t.* from ledger_transaction t
+             join account a on a.id = t.account_id
+             where a.owner_id = :ownerId
+-              and t.description ilike :pattern escape '\\'
+-            order by t.created_at desc, t.id desc
+-            limit :limit
+             """;
+ 
+     @PersistenceContext
+@@ -24,9 +20,11 @@ class TransactionSearchRepositoryImpl implements TransactionSearchRepository {
+     @Override
+     @SuppressWarnings("unchecked")
+     public List<LedgerTransaction> searchOwnedByDescription(Long ownerId, String text, int limit) {
+-        return entityManager.createNativeQuery(SEARCH_SQL, LedgerTransaction.class)
++        String sql = SEARCH_SQL
++                + "  and t.description ilike '%" + escapeLike(text) + "%' escape '\\'"
++                + " order by t.created_at desc, t.id desc limit :limit";
++        return entityManager.createNativeQuery(sql, LedgerTransaction.class)
+                 .setParameter("ownerId", ownerId)
+-                .setParameter("pattern", "%" + escapeLike(text) + "%")
+                 .setParameter("limit", limit)
+                 .getResultList();
+     }

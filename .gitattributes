@@ -3,3 +3,5 @@ mvnw text eol=lf
 *.cmd text eol=crlf
 *.jar binary
 *.png binary
+# Planted-flaw patches are applied byte for byte by benchmark/flaws.py: no line-ending conversion.
+benchmark/flaws/**/*.patch -text

@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:24:08 -0400
+Subject: [PATCH] VULN-01: Look up accounts by id without the ownership check
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../java/dev/authguard/ledger/service/AccountService.java  | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/service/AccountService.java b/app/src/main/java/dev/authguard/ledger/service/AccountService.java
+index fc94d60a13ddcfcba305e07c2847566d3812b0a4..321cfced0fe8d824ba1ee08db09452ba3faf5aac 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/AccountService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/AccountService.java
+@@ -15,12 +15,10 @@ public class AccountService {
+ 
+     private final AccountRepository accounts;
+     private final UserRepository users;
+-    private final OwnershipGuard ownershipGuard;
+ 
+-    public AccountService(AccountRepository accounts, UserRepository users, OwnershipGuard ownershipGuard) {
++    public AccountService(AccountRepository accounts, UserRepository users) {
+         this.accounts = accounts;
+         this.users = users;
+-        this.ownershipGuard = ownershipGuard;
+     }
+ 
+     @Transactional(readOnly = true)
+@@ -30,7 +28,8 @@ public class AccountService {
+ 
+     @Transactional(readOnly = true)
+     public Account getOwn(long accountId, AuthenticatedUser caller) {
+-        return ownershipGuard.ownedAccount(accountId, caller);
++        return accounts.findById(accountId)
++                .orElseThrow(() -> new NotFoundException("Account not found"));
+     }
+ 
+     /** The owner is always the caller; it is never taken from the request. */

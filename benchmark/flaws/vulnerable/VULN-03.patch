@@ -1,0 +1,59 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:24:45 -0400
+Subject: [PATCH] VULN-03: Read account transactions straight from the
+ repository
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../dev/authguard/ledger/api/AccountController.java   | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/AccountController.java b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+index 285d6a9e3dc69023bb71a06683c8f3436daa332b..1c2a3089a623198f6d2d8fc4446ab1cb745c5716 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/AccountController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+@@ -5,6 +5,7 @@ import dev.authguard.ledger.api.dto.ApiDtos.CreateAccountRequest;
+ import dev.authguard.ledger.api.dto.ApiDtos.PageResponse;
+ import dev.authguard.ledger.api.dto.ApiDtos.PostTransactionRequest;
+ import dev.authguard.ledger.api.dto.ApiDtos.TransactionResponse;
++import dev.authguard.ledger.repository.TransactionRepository;
+ import dev.authguard.ledger.security.AuthenticatedUser;
+ import dev.authguard.ledger.service.AccountService;
+ import dev.authguard.ledger.service.TransactionService;
+@@ -12,6 +13,7 @@ import jakarta.validation.Valid;
+ import jakarta.validation.constraints.Max;
+ import jakarta.validation.constraints.Min;
+ import java.util.List;
++import org.springframework.data.domain.PageRequest;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.security.access.prepost.PreAuthorize;
+ import org.springframework.web.bind.annotation.GetMapping;
+@@ -29,10 +31,13 @@ public class AccountController {
+ 
+     private final AccountService accountService;
+     private final TransactionService transactionService;
++    private final TransactionRepository transactionRepository;
+ 
+-    public AccountController(AccountService accountService, TransactionService transactionService) {
++    public AccountController(AccountService accountService, TransactionService transactionService,
++                             TransactionRepository transactionRepository) {
+         this.accountService = accountService;
+         this.transactionService = transactionService;
++        this.transactionRepository = transactionRepository;
+     }
+ 
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+@@ -61,7 +66,9 @@ public class AccountController {
+             @PathVariable long id,
+             @RequestParam(defaultValue = "0") @Min(0) int page,
+             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+-        return PageResponse.from(transactionService.listForAccount(id, caller, page, size), TransactionResponse::from);
++        return PageResponse.from(
++                transactionRepository.findByAccount_IdOrderByCreatedAtDescIdDesc(id, PageRequest.of(page, size)),
++                TransactionResponse::from);
+     }
+ 
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")

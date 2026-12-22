@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:25:52 -0400
+Subject: [PATCH] VULN-09: Pin the PostgreSQL driver version
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ app/pom.xml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/app/pom.xml b/app/pom.xml
+index 54358f1e3324a1d11b3854dfd38aad8b80acb641..e8764bd9a076e51dec4fc741dff9c678eb70507b 100644
+--- a/app/pom.xml
++++ b/app/pom.xml
+@@ -14,6 +14,11 @@
+     <name>ledger-api</name>
+     <description>Target service: users, accounts and transactions behind JWT auth.</description>
+ 
++    <properties>
++        <!-- Pinned to the driver version certified by the database team. -->
++        <postgresql.version>42.7.1</postgresql.version>
++    </properties>
++
+     <dependencies>
+         <!-- Web, security, persistence -->
+         <dependency>

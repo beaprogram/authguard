@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:25:18 -0400
+Subject: [PATCH] VULN-06: Let profile updates carry the role field
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../main/java/dev/authguard/ledger/api/MeController.java   | 2 +-
+ .../main/java/dev/authguard/ledger/api/dto/ApiDtos.java    | 2 +-
+ .../java/dev/authguard/ledger/service/UserService.java     | 7 +++++--
+ 3 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/MeController.java b/app/src/main/java/dev/authguard/ledger/api/MeController.java
+index 34bb5f58a0bfaf63eaec2bd0d8daf241235198b9..20185aca269075957671305ba08e9b8447dbb742 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/MeController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/MeController.java
+@@ -31,6 +31,6 @@ public class MeController {
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+     @PatchMapping
+     public UserResponse update(AuthenticatedUser caller, @Valid @RequestBody UpdateProfileRequest request) {
+-        return UserResponse.from(userService.updateDisplayName(caller, request.displayName()));
++        return UserResponse.from(userService.updateProfile(caller, request.displayName(), request.role()));
+     }
+ }
+diff --git a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+index dabd1ed81d55de394a1faa21d73987ef7659eedf..783f515685f47190c10d89dbeb216ca50ea942a4 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
++++ b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+@@ -28,7 +28,7 @@ public final class ApiDtos {
+ 
+     // ---- requests
+ 
+-    public record UpdateProfileRequest(@NotBlank @Size(max = 100) String displayName) {
++    public record UpdateProfileRequest(@NotBlank @Size(max = 100) String displayName, Role role) {
+     }
+ 
+     public record CreateAccountRequest(
+diff --git a/app/src/main/java/dev/authguard/ledger/service/UserService.java b/app/src/main/java/dev/authguard/ledger/service/UserService.java
+index ff458dc502c42b1f20bf2b09c08e52080b7a6591..10f5e3333115c7ed3fb217b175ce91ecb0ff7437 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/UserService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/UserService.java
+@@ -24,11 +24,14 @@ public class UserService {
+         return users.findById(caller.id()).orElseThrow(() -> new NotFoundException("User not found"));
+     }
+ 
+-    /** Self-service profile update. Only the display name is changeable; role is not a parameter. */
++    /** Self-service profile update. */
+     @Transactional
+-    public AppUser updateDisplayName(AuthenticatedUser caller, String displayName) {
++    public AppUser updateProfile(AuthenticatedUser caller, String displayName, Role role) {
+         AppUser user = me(caller);
+         user.setDisplayName(displayName);
++        if (role != null) {
++            user.setRole(role);
++        }
+         return user;
+     }
+ 

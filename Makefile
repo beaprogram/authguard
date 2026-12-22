@@ -7,7 +7,7 @@ MVN := $(ENV) ./mvnw -B -ntp
 SEMGREP_APP := $(ENV) scripts/semgrep.sh scan --config authguard-rules/semgrep --metrics=off --error --quiet app/src/main
 
 .DEFAULT_GOAL := help
-.PHONY: help build test check-pins up down logs threat-model ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo bench clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model flaws flaws-check ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo bench clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -21,7 +21,15 @@ test: check-pins rules-test ## Pins, threat model, ground truth, Semgrep rule te
 	$(MVN) verify
 	$(SEMGREP_APP)
 
-ground-truth: ## Check benchmark/ground-truth.yaml anchors and line numbers against the vulnerable branch
+flaws: ## Rebuild the local vulnerable and holdout branches from main + benchmark/flaws/*/ patches (never pushed)
+	$(ENV) uv run --quiet benchmark/flaws.py build --set vulnerable
+	$(ENV) uv run --quiet benchmark/flaws.py build --set holdout
+
+flaws-check: ## Check that every flaw patch still applies on main
+	$(ENV) uv run --quiet benchmark/flaws.py check --set vulnerable
+	$(ENV) uv run --quiet benchmark/flaws.py check --set holdout
+
+ground-truth: flaws ## Check benchmark/ground-truth.yaml anchors and line numbers against the vulnerable and holdout branches
 	$(ENV) uv run --quiet benchmark/ground_truth.py --ref vulnerable
 
 rules: ## Run AuthGuard rules (ArchUnit + custom Semgrep) on this checkout, without ledger-api's own tests
@@ -34,13 +42,13 @@ rules: ## Run AuthGuard rules (ArchUnit + custom Semgrep) on this checkout, with
 rules-test: ## Semgrep rule self-tests (each rule fires on its bad examples, stays quiet on the good ones)
 	$(ENV) scripts/semgrep.sh --test authguard-rules/semgrep
 
-rules-verify: ## Run the rules on main and on vulnerable (in worktrees); write benchmark/results/rules-verification.*
+rules-verify: flaws ## Run the rules on main and on vulnerable (in worktrees); write benchmark/results/rules-verification.*
 	$(ENV) uv run --quiet benchmark/verify_rules.py
 
 authz: ## Run the generated authorization checks (policy x endpoints x personas) on this checkout
 	$(MVN) -pl authguard-testgen -am verify -Dauthguard.skipAppTests=true
 
-authz-verify: ## Run the generated checks on main and on vulnerable (in worktrees); write benchmark/results/authz-verification.*
+authz-verify: flaws ## Run the generated checks on main and on vulnerable (in worktrees); write benchmark/results/authz-verification.*
 	$(ENV) uv run --quiet benchmark/verify_authz.py
 
 exploits: ground-truth ## Run every exploit test on main and on vulnerable (in worktrees); write benchmark/results/exploit-verification.*

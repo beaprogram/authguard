@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:27:01 -0400
+Subject: [PATCH] VULN-15: Simplify the dev login flow
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../dev/authguard/ledger/devauth/DevTokenService.java     | 8 +-------
+ 1 file changed, 1 insertion(+), 7 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java b/app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java
+index dfb8c3f9f1d76bdf64c3678df109768b861508f8..85cbb5b76386abea82a0a198aacf33fbb2a0d72f 100644
+--- a/app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java
++++ b/app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java
+@@ -7,7 +7,6 @@ import dev.authguard.ledger.domain.AppUser;
+ import dev.authguard.ledger.repository.UserRepository;
+ import dev.authguard.ledger.security.JwtConfig;
+ import dev.authguard.ledger.security.JwtProperties;
+-import dev.authguard.ledger.security.LoginRateLimiter;
+ import dev.authguard.ledger.service.OwnershipExempt;
+ import java.time.Clock;
+ import java.time.Instant;
+@@ -41,16 +40,14 @@ public class DevTokenService {
+ 
+     private final UserRepository users;
+     private final PasswordEncoder passwordEncoder;
+-    private final LoginRateLimiter rateLimiter;
+     private final JwtProperties properties;
+     private final JwtEncoder encoder;
+     private final Clock clock;
+ 
+-    public DevTokenService(UserRepository users, PasswordEncoder passwordEncoder, LoginRateLimiter rateLimiter,
++    public DevTokenService(UserRepository users, PasswordEncoder passwordEncoder,
+                            JwtProperties properties, DevJwtKeys keys, Clock clock) {
+         this.users = users;
+         this.passwordEncoder = passwordEncoder;
+-        this.rateLimiter = rateLimiter;
+         this.properties = properties;
+         this.clock = clock;
+         RSAKey jwk = new RSAKey.Builder(keys.publicKey()).privateKey(keys.privateKey()).build();
+@@ -64,15 +61,12 @@ public class DevTokenService {
+     @OwnershipExempt("authentication: looks up the user who is logging in, by username")
+     @Transactional(readOnly = true)
+     public IssuedToken login(String username, String password, String clientAddress) {
+-        rateLimiter.checkAllowed(username, clientAddress);
+         Optional<AppUser> user = users.findByUsername(username);
+         String hash = user.map(AppUser::getPasswordHash).orElse(dummyHash);
+         boolean matches = passwordEncoder.matches(password, hash);
+         if (user.isEmpty() || !matches) {
+-            rateLimiter.recordFailure(username, clientAddress);
+             throw new InvalidCredentialsException();
+         }
+-        rateLimiter.recordSuccess(username);
+         return issue(user.get());
+     }
+ 

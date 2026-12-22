@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:25:08 -0400
+Subject: [PATCH] VULN-05: Accept batch job tokens signed with the internal key
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../authguard/ledger/security/JwtConfig.java  | 26 ++++++++++++++++---
+ 1 file changed, 22 insertions(+), 4 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java b/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
+index c3c3fc880635061c4835395b348fb1001ed1c87e..0201dce031096c8fc4f4b7f7ed0d6fcbeaa9e3e3 100644
+--- a/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
++++ b/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
+@@ -1,15 +1,19 @@
+ package dev.authguard.ledger.security;
+ 
++import java.nio.charset.StandardCharsets;
+ import java.util.Objects;
++import javax.crypto.spec.SecretKeySpec;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+ import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
++import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+ import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+ import org.springframework.security.oauth2.jwt.Jwt;
+ import org.springframework.security.oauth2.jwt.JwtClaimNames;
+ import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+ import org.springframework.security.oauth2.jwt.JwtDecoder;
++import org.springframework.security.oauth2.jwt.JwtException;
+ import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
+ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+@@ -26,14 +30,28 @@ public class JwtConfig {
+     public static final String USER_ID_CLAIM = "uid";
+     public static final String ROLES_CLAIM = "roles";
+ 
++    private static final String INTERNAL_SIGNING_SECRET = "ledger-internal-batch-signing-key-2026";
++
+     @Bean
+     JwtDecoder jwtDecoder(JwtVerificationKey verificationKey, JwtProperties properties) {
+-        // Only RS256 with our public key. Tokens signed with HS256, "none" or any other key fail.
+-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(verificationKey.publicKey())
++        // User tokens: RS256 with our public key.
++        NimbusJwtDecoder userTokens = NimbusJwtDecoder.withPublicKey(verificationKey.publicKey())
+                 .signatureAlgorithm(SignatureAlgorithm.RS256)
+                 .build();
+-        decoder.setJwtValidator(tokenValidator(properties));
+-        return decoder;
++        userTokens.setJwtValidator(tokenValidator(properties));
++        // Batch jobs sign their tokens with the shared internal key.
++        NimbusJwtDecoder batchTokens = NimbusJwtDecoder.withSecretKey(
++                        new SecretKeySpec(INTERNAL_SIGNING_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"))
++                .macAlgorithm(MacAlgorithm.HS256)
++                .build();
++        batchTokens.setJwtValidator(tokenValidator(properties));
++        return token -> {
++            try {
++                return userTokens.decode(token);
++            } catch (JwtException userTokenRejected) {
++                return batchTokens.decode(token);
++            }
++        };
+     }
+ 
+     static OAuth2TokenValidator<Jwt> tokenValidator(JwtProperties properties) {

@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 23:53:11 -0400
+Subject: [PATCH] VULN-19: Add account statements for the reporting job
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../java/dev/authguard/ledger/api/AccountController.java    | 6 ++++++
+ .../java/dev/authguard/ledger/service/AccountService.java   | 6 ++++++
+ 2 files changed, 12 insertions(+)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/AccountController.java b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+index 1c2a3089a623198f6d2d8fc4446ab1cb745c5716..14bea0b6268369f9984c0676e5631e6da0acb7df 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/AccountController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/AccountController.java
+@@ -71,6 +71,12 @@ public class AccountController {
+                 TransactionResponse::from);
+     }
+ 
++    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
++    @GetMapping("/{id}/statement")
++    public AccountResponse statement(AuthenticatedUser caller, @PathVariable long id) {
++        return AccountResponse.from(accountService.statement(id));
++    }
++
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+     @PostMapping("/{id}/transactions")
+     @ResponseStatus(HttpStatus.CREATED)
+diff --git a/app/src/main/java/dev/authguard/ledger/service/AccountService.java b/app/src/main/java/dev/authguard/ledger/service/AccountService.java
+index 321cfced0fe8d824ba1ee08db09452ba3faf5aac..28e4ec17f557b2dfb53653d534752ca056009b33 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/AccountService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/AccountService.java
+@@ -40,6 +40,12 @@ public class AccountService {
+         return accounts.save(new Account(owner, name, currency));
+     }
+ 
++    @OwnershipExempt("statements are also built by the nightly reporting job, which has no caller")
++    @Transactional(readOnly = true)
++    public Account statement(long id) {
++        return accounts.findById(id).orElseThrow(() -> new NotFoundException("Account not found"));
++    }
++
+     /** Admin-only view across all users. Method security repeats the URL rule (defense in depth). */
+     @PreAuthorize("hasRole('ADMIN')")
+     @Transactional(readOnly = true)

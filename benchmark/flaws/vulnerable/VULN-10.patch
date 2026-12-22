@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:25:58 -0400
+Subject: [PATCH] VULN-10: Add statements bucket settings
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ app/src/main/resources/application.yml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/app/src/main/resources/application.yml b/app/src/main/resources/application.yml
+index fd0da1d733cb65b536931e957db3733a67664e18..6c4f348cd9eaf91ee6e0ba8f3ee4ffd4071b8050 100644
+--- a/app/src/main/resources/application.yml
++++ b/app/src/main/resources/application.yml
+@@ -40,3 +40,8 @@ authguard:
+     max-failures-per-username: 5
+     max-failures-per-client: 20
+     window: 1m
++  statements:
++    bucket: ledger-statements
++    region: eu-central-1
++    aws-access-key-id: AKIAFAKEQ7RZ4M2XWT6N
++    aws-secret-access-key: fakeAuthGuardBenchmarkOnlyQ7RZ4M2XWT6N00

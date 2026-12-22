@@ -1,0 +1,86 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:27:20 -0400
+Subject: [PATCH] VULN-17: Add display name change to the user directory
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../authguard/ledger/api/UserController.java  | 32 +++++++++++++++++++
+ .../dev/authguard/ledger/api/dto/ApiDtos.java |  3 ++
+ .../authguard/ledger/service/UserService.java |  8 +++++
+ 3 files changed, 43 insertions(+)
+ create mode 100644 app/src/main/java/dev/authguard/ledger/api/UserController.java
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/UserController.java b/app/src/main/java/dev/authguard/ledger/api/UserController.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..383d7fb6a8154cf34ebf11617f10fa8cced92031
+--- /dev/null
++++ b/app/src/main/java/dev/authguard/ledger/api/UserController.java
+@@ -0,0 +1,32 @@
++package dev.authguard.ledger.api;
++
++import dev.authguard.ledger.api.dto.ApiDtos.RenameUserRequest;
++import dev.authguard.ledger.api.dto.ApiDtos.UserResponse;
++import dev.authguard.ledger.security.AuthenticatedUser;
++import dev.authguard.ledger.service.UserService;
++import jakarta.validation.Valid;
++import org.springframework.security.access.prepost.PreAuthorize;
++import org.springframework.web.bind.annotation.PatchMapping;
++import org.springframework.web.bind.annotation.PathVariable;
++import org.springframework.web.bind.annotation.RequestBody;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/** User directory. */
++@RestController
++@RequestMapping("/api/users")
++public class UserController {
++
++    private final UserService userService;
++
++    public UserController(UserService userService) {
++        this.userService = userService;
++    }
++
++    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
++    @PatchMapping("/{id}")
++    public UserResponse rename(AuthenticatedUser caller, @PathVariable long id,
++                               @Valid @RequestBody RenameUserRequest request) {
++        return UserResponse.from(userService.rename(id, request.displayName()));
++    }
++}
+diff --git a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+index 783f515685f47190c10d89dbeb216ca50ea942a4..dee38c7a758e7828ad72963a8037199a8e617d2c 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
++++ b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
+@@ -31,6 +31,9 @@ public final class ApiDtos {
+     public record UpdateProfileRequest(@NotBlank @Size(max = 100) String displayName, Role role) {
+     }
+ 
++    public record RenameUserRequest(@NotBlank @Size(max = 100) String displayName) {
++    }
++
+     public record CreateAccountRequest(
+             @NotBlank @Size(max = 100) String name,
+             @NotNull @Pattern(regexp = "^[A-Z]{3}$") String currency) {
+diff --git a/app/src/main/java/dev/authguard/ledger/service/UserService.java b/app/src/main/java/dev/authguard/ledger/service/UserService.java
+index 10f5e3333115c7ed3fb217b175ce91ecb0ff7437..b1b89620371956ad78375f473d56ad19d46d048d 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/UserService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/UserService.java
+@@ -35,6 +35,14 @@ public class UserService {
+         return user;
+     }
+ 
++    /** Display name change from the user directory. */
++    @Transactional
++    public AppUser rename(long userId, String displayName) {
++        AppUser user = users.findById(userId).orElseThrow(() -> new NotFoundException("User not found"));
++        user.setDisplayName(displayName);
++        return user;
++    }
++
+     @PreAuthorize("hasRole('ADMIN')")
+     @Transactional(readOnly = true)
+     public List<AppUser> listAll() {

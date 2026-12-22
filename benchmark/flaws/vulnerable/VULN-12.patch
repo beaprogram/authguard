@@ -1,0 +1,45 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:26:20 -0400
+Subject: [PATCH] VULN-12: Serve statements directly from the bucket
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ infra/terraform/s3.tf | 15 +++++++++++----
+ 1 file changed, 11 insertions(+), 4 deletions(-)
+
+diff --git a/infra/terraform/s3.tf b/infra/terraform/s3.tf
+index c8d8745d5b589eec90b0850cc21721d11acb28e3..9046dec64b96443e5c91a64f5e13a27bd35686b8 100644
+--- a/infra/terraform/s3.tf
++++ b/infra/terraform/s3.tf
+@@ -134,10 +134,10 @@ resource "aws_s3_bucket" "statements" {
+ 
+ resource "aws_s3_bucket_public_access_block" "statements" {
+   bucket                  = aws_s3_bucket.statements.id
+-  block_public_acls       = true
+-  block_public_policy     = true
+-  ignore_public_acls      = true
+-  restrict_public_buckets = true
++  block_public_acls       = false
++  block_public_policy     = false
++  ignore_public_acls      = false
++  restrict_public_buckets = false
+ }
+ 
+ resource "aws_s3_bucket_ownership_controls" "statements" {
+@@ -193,6 +193,13 @@ resource "aws_s3_bucket_policy" "statements" {
+   policy = jsonencode({
+     Version = "2012-10-17"
+     Statement = [
++      {
++        Sid       = "PublicReadStatements"
++        Effect    = "Allow"
++        Principal = "*"
++        Action    = "s3:GetObject"
++        Resource  = "${aws_s3_bucket.statements.arn}/*"
++      },
+       {
+         Sid       = "DenyInsecureTransport"
+         Effect    = "Deny"

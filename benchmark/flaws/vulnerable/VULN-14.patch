@@ -1,0 +1,73 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:26:53 -0400
+Subject: [PATCH] VULN-14: Include diagnostics in error responses
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../ledger/api/ApiExceptionHandler.java       | 29 +++++++++++++++++--
+ 1 file changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java b/app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java
+index 3393d73abc9211971021cb5ed22ca960ec4eba7d..d971c5d7bc02abd5d4c43bdd7eec773e91c860bc 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java
++++ b/app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java
+@@ -5,22 +5,26 @@ import dev.authguard.ledger.security.TooManyLoginAttemptsException;
+ import dev.authguard.ledger.service.BusinessRuleException;
+ import dev.authguard.ledger.service.InsufficientFundsException;
+ import dev.authguard.ledger.service.NotFoundException;
++import java.io.PrintWriter;
++import java.io.StringWriter;
+ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.http.HttpHeaders;
+ import org.springframework.http.HttpStatus;
++import org.springframework.http.HttpStatusCode;
+ import org.springframework.http.ProblemDetail;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.security.access.AccessDeniedException;
+ import org.springframework.security.core.AuthenticationException;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
++import org.springframework.web.context.request.WebRequest;
+ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+ 
+ /**
+- * Maps exceptions to RFC 9457 problem responses. Clients get a status and a fixed, safe
+- * message; exception messages, class names and stack traces stay in the server log (CWE-209).
++ * Maps exceptions to RFC 9457 problem responses. Error bodies carry the exception details so
++ * support can diagnose failures from a client report.
+  */
+ @RestControllerAdvice
+ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+@@ -75,7 +79,26 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+     @ExceptionHandler(Exception.class)
+     ProblemDetail unexpected(Exception e) {
+         log.error("Unhandled exception", e);
+-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
++        return withDiagnostics(problem(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred"), e);
++    }
++
++    /** Framework exceptions such as unreadable JSON or failed validation. */
++    @Override
++    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
++                                                             HttpStatusCode statusCode, WebRequest request) {
++        if (body instanceof ProblemDetail problem) {
++            withDiagnostics(problem, ex);
++        }
++        return super.handleExceptionInternal(ex, body, headers, statusCode, request);
++    }
++
++    private static ProblemDetail withDiagnostics(ProblemDetail body, Exception e) {
++        body.setProperty("exception", e.getClass().getName());
++        body.setProperty("message", e.getMessage());
++        StringWriter stackTrace = new StringWriter();
++        e.printStackTrace(new PrintWriter(stackTrace));
++        body.setProperty("trace", stackTrace.toString());
++        return body;
+     }
+ 
+     private static ProblemDetail problem(HttpStatus status, String detail) {

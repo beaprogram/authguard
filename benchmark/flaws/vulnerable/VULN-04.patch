@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:24:52 -0400
+Subject: [PATCH] VULN-04: Simplify JWT claim validation
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../main/java/dev/authguard/ledger/security/JwtConfig.java    | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java b/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
+index 143f5fa45a3e1ee260108cbf3385a0199f04e989..c3c3fc880635061c4835395b348fb1001ed1c87e 100644
+--- a/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
++++ b/app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
+@@ -1,6 +1,5 @@
+ package dev.authguard.ledger.security;
+ 
+-import java.util.List;
+ import java.util.Objects;
+ import org.springframework.context.annotation.Bean;
+ import org.springframework.context.annotation.Configuration;
+@@ -41,9 +40,6 @@ public class JwtConfig {
+         return new DelegatingOAuth2TokenValidator<>(
+                 new JwtTimestampValidator(properties.clockSkew()),
+                 new JwtIssuerValidator(properties.issuer()),
+-                // Audience check: a token minted for a different API must not work here.
+-                new JwtClaimValidator<List<String>>(JwtClaimNames.AUD,
+-                        aud -> aud != null && aud.contains(properties.audience())),
+                 // Expiry is mandatory, not just checked when present.
+                 new JwtClaimValidator<Object>(JwtClaimNames.EXP, Objects::nonNull),
+                 new JwtClaimValidator<Object>(USER_ID_CLAIM, Objects::nonNull),

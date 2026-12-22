@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:27:07 -0400
+Subject: [PATCH] VULN-16: Share the row locking helper for transfers
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../authguard/ledger/service/TransactionService.java  | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index bfe120f421ec0aa9e5e96cb3149442d307e32603..c79521b2eb9f70dff8547c71f3ace9d8f0a554fd 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -72,7 +72,7 @@ public class TransactionService {
+     }
+ 
+     /**
+-     * Move money from an account the caller owns to any existing account with the same currency.
++     * Move money between two existing accounts with the same currency.
+      * Both rows are locked in ascending id order so two opposite transfers cannot deadlock.
+      */
+     @Transactional
+@@ -84,11 +84,11 @@ public class TransactionService {
+         Account from;
+         Account to;
+         if (fromAccountId < toAccountId) {
+-            from = ownershipGuard.ownedAccountForUpdate(fromAccountId, caller);
++            from = lockSource(fromAccountId);
+             to = lockDestination(toAccountId);
+         } else {
+             to = lockDestination(toAccountId);
+-            from = ownershipGuard.ownedAccountForUpdate(fromAccountId, caller);
++            from = lockSource(fromAccountId);
+         }
+         if (!from.getCurrency().equals(to.getCurrency())) {
+             throw new BusinessRuleException("Currency mismatch");
+@@ -100,6 +100,11 @@ public class TransactionService {
+         return transactions.save(new LedgerTransaction(from, TransactionType.TRANSFER_OUT, amount, description, to.getId()));
+     }
+ 
++    private Account lockSource(long sourceId) {
++        return accounts.findByIdForUpdate(sourceId)
++                .orElseThrow(() -> new NotFoundException("Account not found"));
++    }
++
+     /** The destination may belong to anyone, so it is not an ownership-guarded load. */
+     @OwnershipExempt("transfer destination may belong to another user; only its currency is read and it is credited")
+     private Account lockDestination(long accountId) {

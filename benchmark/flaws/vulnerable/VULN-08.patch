@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:25:40 -0400
+Subject: [PATCH] VULN-08: Query the account filter directly
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../dev/authguard/ledger/service/TransactionService.java   | 7 ++-----
+ 1 file changed, 2 insertions(+), 5 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index 94e300e53dfffa591b6505bf74d606a3d17ad4b4..bfe120f421ec0aa9e5e96cb3149442d307e32603 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -36,14 +36,11 @@ public class TransactionService {
+         return transactions.findByAccount_IdOrderByCreatedAtDescIdDesc(account.getId(), PageRequest.of(page, size));
+     }
+ 
+-    /**
+-     * All of the caller's transactions, optionally narrowed to one account. The filter is
+-     * checked through the ownership guard; it can never widen the result to someone else's data.
+-     */
++    /** All of the caller's transactions, optionally narrowed to one account. */
+     @Transactional(readOnly = true)
+     public Page<LedgerTransaction> listOwn(Long accountIdFilter, AuthenticatedUser caller, int page, int size) {
+         if (accountIdFilter != null) {
+-            return listForAccount(accountIdFilter, caller, page, size);
++            return transactions.findByAccount_IdOrderByCreatedAtDescIdDesc(accountIdFilter, PageRequest.of(page, size));
+         }
+         return transactions.findAllOwnedBy(caller.id(), PageRequest.of(page, size));
+     }

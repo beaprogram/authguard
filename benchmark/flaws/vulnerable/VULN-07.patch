@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:25:33 -0400
+Subject: [PATCH] VULN-07: Add all-transactions support view
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../ledger/api/TransactionController.java         | 15 +++++++++++++++
+ .../ledger/service/TransactionService.java        |  6 ++++++
+ 2 files changed, 21 insertions(+)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/TransactionController.java b/app/src/main/java/dev/authguard/ledger/api/TransactionController.java
+index 886f56169b72bb7bb6db59dd47b5923dbfcd8bed..9b82e168698278a8ed8084d0b22f642483af8a22 100644
+--- a/app/src/main/java/dev/authguard/ledger/api/TransactionController.java
++++ b/app/src/main/java/dev/authguard/ledger/api/TransactionController.java
+@@ -5,6 +5,7 @@ import dev.authguard.ledger.api.dto.ApiDtos.TransactionResponse;
+ import dev.authguard.ledger.api.dto.ApiDtos.TransferRequest;
+ import dev.authguard.ledger.security.AuthenticatedUser;
+ import dev.authguard.ledger.service.TransactionService;
++import jakarta.servlet.http.HttpServletRequest;
+ import jakarta.validation.Valid;
+ import jakarta.validation.constraints.Max;
+ import jakarta.validation.constraints.Min;
+@@ -12,6 +13,7 @@ import jakarta.validation.constraints.NotBlank;
+ import jakarta.validation.constraints.Size;
+ import java.util.List;
+ import org.springframework.http.HttpStatus;
++import org.springframework.security.access.AccessDeniedException;
+ import org.springframework.security.access.prepost.PreAuthorize;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PostMapping;
+@@ -41,6 +43,19 @@ public class TransactionController {
+         return PageResponse.from(transactionService.listOwn(accountId, caller, page, size), TransactionResponse::from);
+     }
+ 
++    /** Support view across all users, used by the admin console. */
++    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
++    @GetMapping("/transactions/all")
++    public PageResponse<TransactionResponse> all(
++            HttpServletRequest request,
++            @RequestParam(defaultValue = "0") @Min(0) int page,
++            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
++        if (!"ADMIN".equalsIgnoreCase(request.getHeader("X-User-Role"))) {
++            throw new AccessDeniedException("Admins only");
++        }
++        return PageResponse.from(transactionService.listAll(page, size), TransactionResponse::from);
++    }
++
+     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+     @GetMapping("/transactions/search")
+     public List<TransactionResponse> search(AuthenticatedUser caller,
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index b0874bc7908d003153e3e5291040fa2710638776..94e300e53dfffa591b6505bf74d606a3d17ad4b4 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -10,6 +10,7 @@ import java.math.BigDecimal;
+ import java.util.List;
+ import org.springframework.data.domain.Page;
+ import org.springframework.data.domain.PageRequest;
++import org.springframework.data.domain.Sort;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+ 
+@@ -47,6 +48,11 @@ public class TransactionService {
+         return transactions.findAllOwnedBy(caller.id(), PageRequest.of(page, size));
+     }
+ 
++    @Transactional(readOnly = true)
++    public Page<LedgerTransaction> listAll(int page, int size) {
++        return transactions.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id")));
++    }
++
+     @Transactional(readOnly = true)
+     public List<LedgerTransaction> search(String text, AuthenticatedUser caller) {
+         return transactions.searchOwnedByDescription(caller.id(), text, SEARCH_LIMIT);

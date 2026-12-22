@@ -1,0 +1,62 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:24:18 -0400
+Subject: [PATCH] VULN-02: Add user export endpoint for the reporting job
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../ledger/api/UserExportController.java      | 25 +++++++++++++++++++
+ .../authguard/ledger/service/UserService.java |  6 +++++
+ 2 files changed, 31 insertions(+)
+ create mode 100644 app/src/main/java/dev/authguard/ledger/api/UserExportController.java
+
+diff --git a/app/src/main/java/dev/authguard/ledger/api/UserExportController.java b/app/src/main/java/dev/authguard/ledger/api/UserExportController.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bdbf115f01afa2654ad09e4938deab96a0cfa1e
+--- /dev/null
++++ b/app/src/main/java/dev/authguard/ledger/api/UserExportController.java
+@@ -0,0 +1,25 @@
++package dev.authguard.ledger.api;
++
++import dev.authguard.ledger.api.dto.ApiDtos.UserResponse;
++import dev.authguard.ledger.service.UserService;
++import java.util.List;
++import org.springframework.web.bind.annotation.GetMapping;
++import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RestController;
++
++/** Data exports consumed by the reporting job. */
++@RestController
++@RequestMapping("/api/exports")
++public class UserExportController {
++
++    private final UserService userService;
++
++    public UserExportController(UserService userService) {
++        this.userService = userService;
++    }
++
++    @GetMapping("/users")
++    public List<UserResponse> exportUsers() {
++        return userService.exportAll().stream().map(UserResponse::from).toList();
++    }
++}
+diff --git a/app/src/main/java/dev/authguard/ledger/service/UserService.java b/app/src/main/java/dev/authguard/ledger/service/UserService.java
+index 80d21f7b0045c9a448a128a93d1e7659aa40ec9f..ff458dc502c42b1f20bf2b09c08e52080b7a6591 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/UserService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/UserService.java
+@@ -38,6 +38,12 @@ public class UserService {
+         return users.findAllByOrderByIdAsc();
+     }
+ 
++    /** Full user list for the nightly CSV export to the reporting team. */
++    @Transactional(readOnly = true)
++    public List<AppUser> exportAll() {
++        return users.findAllByOrderByIdAsc();
++    }
++
+     @PreAuthorize("hasRole('ADMIN')")
+     @Transactional
+     public AppUser changeRole(AuthenticatedUser caller, long userId, Role role) {

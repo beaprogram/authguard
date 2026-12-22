@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arup Halder <87124463+beaprogram@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 22:27:24 -0400
+Subject: [PATCH] VULN-18: Load the account row directly when posting
+
+Planted flaw for the AuthGuard benchmark. See benchmark/ground-truth.yaml.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../dev/authguard/ledger/service/TransactionService.java     | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+index c79521b2eb9f70dff8547c71f3ace9d8f0a554fd..0063ef1d5587e9b33b5585818ebe8e85564b22ae 100644
+--- a/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
++++ b/app/src/main/java/dev/authguard/ledger/service/TransactionService.java
+@@ -55,11 +55,12 @@ public class TransactionService {
+         return transactions.searchOwnedByDescription(caller.id(), text, SEARCH_LIMIT);
+     }
+ 
+-    /** Deposit into or withdraw from one of the caller's accounts. */
++    /** Deposit into or withdraw from an account. */
+     @Transactional
+     public LedgerTransaction post(long accountId, AuthenticatedUser caller, TransactionType type,
+                                   BigDecimal amount, String description) {
+-        Account account = ownershipGuard.ownedAccountForUpdate(accountId, caller);
++        Account account = accounts.findByIdForUpdate(accountId)
++                .orElseThrow(() -> new NotFoundException("Account not found"));
+         switch (type) {
+             case DEPOSIT -> account.credit(amount);
+             case WITHDRAWAL -> {
