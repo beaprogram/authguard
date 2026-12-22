@@ -1,0 +1,86 @@
+[
+  {
+    "rule": "AG-ARCH-01",
+    "file": "app/src/main/java/dev/authguard/ledger/api/UserExportController.java",
+    "line": 23,
+    "message": "dev.authguard.ledger.api.UserExportController.exportUsers(): endpoint has no authorization annotation (@PreAuthorize, @PermitAll, ...) (UserExportController.java:23)"
+  },
+  {
+    "rule": "AG-ARCH-02",
+    "file": "app/src/main/java/dev/authguard/ledger/api/AccountController.java",
+    "line": 0,
+    "message": "Constructor <dev.authguard.ledger.api.AccountController.<init>(dev.authguard.ledger.service.AccountService, dev.authguard.ledger.service.TransactionService, dev.authguard.ledger.repository.TransactionRepository)> has parameter of type <dev.authguard.ledger.repository.TransactionRepository> in (AccountController.java:0)"
+  },
+  {
+    "rule": "AG-ARCH-02",
+    "file": "app/src/main/java/dev/authguard/ledger/api/AccountController.java",
+    "line": 0,
+    "message": "Field <dev.authguard.ledger.api.AccountController.transactionRepository> has type <dev.authguard.ledger.repository.TransactionRepository> in (AccountController.java:0)"
+  },
+  {
+    "rule": "AG-ARCH-02",
+    "file": "app/src/main/java/dev/authguard/ledger/api/AccountController.java",
+    "line": 70,
+    "message": "Method <dev.authguard.ledger.api.AccountController.transactions(dev.authguard.ledger.security.AuthenticatedUser, long, int, int)> calls method <dev.authguard.ledger.repository.TransactionRepository.findByAccount_IdOrderByCreatedAtDescIdDesc(java.lang.Long, org.springframework.data.domain.Pageable)> in (AccountController.java:70)"
+  },
+  {
+    "rule": "AG-ARCH-04",
+    "file": "app/src/main/java/dev/authguard/ledger/security/JwtConfig.java",
+    "line": 43,
+    "message": "dev.authguard.ledger.security.JwtConfig.jwtDecoder(dev.authguard.ledger.security.JwtVerificationKey, dev.authguard.ledger.security.JwtProperties): sets up shared-secret JWT verification via NimbusJwtDecoder.withSecretKey (JwtConfig.java:43)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/api/AccountController.java",
+    "line": 70,
+    "message": "dev.authguard.ledger.api.AccountController.transactions(dev.authguard.ledger.security.AuthenticatedUser, long, int, int): reads owned data via TransactionRepository.findByAccount_IdOrderByCreatedAtDescIdDesc without OwnershipGuard, admin-only authorization or @OwnershipExempt (AccountController.java:70)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/AccountService.java",
+    "line": 31,
+    "message": "dev.authguard.ledger.service.AccountService.getOwn(long, dev.authguard.ledger.security.AuthenticatedUser): reads owned data via AccountRepository.findById without OwnershipGuard, admin-only authorization or @OwnershipExempt (AccountService.java:31)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/TransactionService.java",
+    "line": 50,
+    "message": "dev.authguard.ledger.service.TransactionService.listAll(int, int): reads owned data via TransactionRepository.findAll without OwnershipGuard, admin-only authorization or @OwnershipExempt (TransactionService.java:50)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/TransactionService.java",
+    "line": 43,
+    "message": "dev.authguard.ledger.service.TransactionService.listOwn(java.lang.Long, dev.authguard.ledger.security.AuthenticatedUser, int, int): reads owned data via TransactionRepository.findByAccount_IdOrderByCreatedAtDescIdDesc without OwnershipGuard, admin-only authorization or @OwnershipExempt (TransactionService.java:43)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/TransactionService.java",
+    "line": 105,
+    "message": "dev.authguard.ledger.service.TransactionService.lockSource(long): reads owned data via AccountRepository.findByIdForUpdate without OwnershipGuard, admin-only authorization or @OwnershipExempt (TransactionService.java:105)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/TransactionService.java",
+    "line": 62,
+    "message": "dev.authguard.ledger.service.TransactionService.post(long, dev.authguard.ledger.security.AuthenticatedUser, dev.authguard.ledger.domain.TransactionType, java.math.BigDecimal, java.lang.String): reads owned data via AccountRepository.findByIdForUpdate without OwnershipGuard, admin-only authorization or @OwnershipExempt (TransactionService.java:62)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/UserService.java",
+    "line": 55,
+    "message": "dev.authguard.ledger.service.UserService.exportAll(): reads owned data via UserRepository.findAllByOrderByIdAsc without OwnershipGuard, admin-only authorization or @OwnershipExempt (UserService.java:55)"
+  },
+  {
+    "rule": "AG-ARCH-05",
+    "file": "app/src/main/java/dev/authguard/ledger/service/UserService.java",
+    "line": 41,
+    "message": "dev.authguard.ledger.service.UserService.rename(long, java.lang.String): reads owned data via UserRepository.findById without OwnershipGuard, admin-only authorization or @OwnershipExempt (UserService.java:41)"
+  },
+  {
+    "rule": "AG-ARCH-06",
+    "file": "app/src/main/java/dev/authguard/ledger/api/MeController.java",
+    "line": 34,
+    "message": "dev.authguard.ledger.api.MeController.update(dev.authguard.ledger.security.AuthenticatedUser, dev.authguard.ledger.api.dto.ApiDtos$UpdateProfileRequest): binds privileged field UpdateProfileRequest.role from the request but is not admin-only (MeController.java:34)"
+  }
+]

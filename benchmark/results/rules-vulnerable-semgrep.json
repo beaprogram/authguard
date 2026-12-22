@@ -1,0 +1,38 @@
+[
+  {
+    "rule": "AG-SEM-05",
+    "check_id": "stack-trace-in-response",
+    "file": "app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java",
+    "line": 96
+  },
+  {
+    "rule": "AG-SEM-05",
+    "check_id": "stack-trace-in-response",
+    "file": "app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java",
+    "line": 99
+  },
+  {
+    "rule": "AG-SEM-02",
+    "check_id": "role-from-request-header",
+    "file": "app/src/main/java/dev/authguard/ledger/api/TransactionController.java",
+    "line": 53
+  },
+  {
+    "rule": "AG-SEM-01",
+    "check_id": "sql-built-by-concatenation",
+    "file": "app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java",
+    "line": 26
+  },
+  {
+    "rule": "AG-SEM-03",
+    "check_id": "hardcoded-jwt-secret",
+    "file": "app/src/main/java/dev/authguard/ledger/security/JwtConfig.java",
+    "line": 44
+  },
+  {
+    "rule": "AG-SEM-04",
+    "check_id": "jwt-validator-without-audience",
+    "file": "app/src/main/java/dev/authguard/ledger/security/JwtConfig.java",
+    "line": 58
+  }
+]
