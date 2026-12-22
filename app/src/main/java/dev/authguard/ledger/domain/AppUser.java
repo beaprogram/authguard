@@ -31,6 +31,9 @@ public class AppUser {
     @Column(name = "display_name", nullable = false, length = 100)
     private String displayName;
 
+    @Column(unique = true, length = 254)
+    private String email;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private Role role;
@@ -42,9 +45,14 @@ public class AppUser {
     }
 
     public AppUser(String username, String passwordHash, String displayName, Role role) {
+        this(username, passwordHash, displayName, null, role);
+    }
+
+    public AppUser(String username, String passwordHash, String displayName, String email, Role role) {
         this.username = username;
         this.passwordHash = passwordHash;
         this.displayName = displayName;
+        this.email = email;
         this.role = role;
     }
 
@@ -66,6 +74,10 @@ public class AppUser {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
+    }
+
+    public String getEmail() {
+        return email;
     }
 
     public Role getRole() {

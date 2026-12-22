@@ -16,6 +16,7 @@ class ProfileIT extends IntegrationTest {
 
         assertThat(result).hasStatus(HttpStatus.OK);
         assertThat(result).bodyJson().extractingPath("$.username").isEqualTo("alice");
+        assertThat(result).bodyJson().extractingPath("$.email").isEqualTo("alice@ledger.test");
         assertThat(body(result)).doesNotContain("password").doesNotContain("bcrypt");
     }
 

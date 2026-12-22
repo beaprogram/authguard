@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  * Known starting state for every integration test:
  * alice (USER) owns aliceAccount (EUR 100.00) and aliceUsdAccount (USD 10.00),
  * bob (USER) owns bobAccount (EUR 50.00), admin (ADMIN) owns nothing.
+ * Every user's email is {@link #emailOf(String) username@ledger.test}.
  */
 public class Fixtures {
 
@@ -58,7 +59,11 @@ public class Fixtures {
 
     public AppUser user(String username, String password, Role role) {
         String hash = HASHES.computeIfAbsent(password, passwordEncoder::encode);
-        return users.save(new AppUser(username, hash, username + " display", role));
+        return users.save(new AppUser(username, hash, username + " display", emailOf(username), role));
+    }
+
+    public static String emailOf(String username) {
+        return username + "@ledger.test";
     }
 
     public Account account(AppUser owner, String name, String currency, String balance) {

@@ -54,9 +54,11 @@ public final class ApiDtos {
 
     // ---- responses
 
-    public record UserResponse(long id, String username, String displayName, Role role) {
+    /** Returned to the user themself and to admins only: it carries the contact email. */
+    public record UserResponse(long id, String username, String displayName, String email, Role role) {
         public static UserResponse from(AppUser user) {
-            return new UserResponse(user.getId(), user.getUsername(), user.getDisplayName(), user.getRole());
+            return new UserResponse(user.getId(), user.getUsername(), user.getDisplayName(), user.getEmail(),
+                    user.getRole());
         }
     }
 
