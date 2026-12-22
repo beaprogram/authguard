@@ -75,6 +75,10 @@ public class Fixtures {
         return jdbc.queryForObject("select owner_id from account where id = ?", Long.class, accountId);
     }
 
+    public String displayNameOf(AppUser user) {
+        return jdbc.queryForObject("select display_name from app_user where id = ?", String.class, user.getId());
+    }
+
     public String roleOf(AppUser user) {
         return jdbc.queryForObject("select role from app_user where id = ?", String.class, user.getId());
     }

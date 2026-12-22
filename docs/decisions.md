@@ -119,3 +119,38 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 - Threat Dragon's statuses are NA, Open and Mitigated. Accepted risks export as `Open` with score `Accepted`.
 - Threat Dragon's own demo model sets `strokeDasharray` to `null`, which its schema rejects; the generator emits `""`.
 - Python dependencies are pinned in the script header: PyYAML 6.0.5, jsonschema 4.26.0 (latest on PyPI on 2026-12-17).
+
+## D10. Demo credentials and the Gitleaks allowlist (2026-12-21)
+
+**Decision.**
+- Demo passwords (`alice-dev-password`, `bob-dev-password`, `admin-dev-password`) exist only for the `dev` profile seed (`db/dev-seed`, loaded only when that profile is active) and the README. Test passwords (`*-test-password`) exist only in test sources. Neither appears in `application.yml` or any non-dev configuration, and the dev login endpoint does not exist outside `dev` and `test` (T09, `ProdProfileIT`).
+- `.gitleaks.toml` extends the default rules with two narrow allowlists: an exact regex for those demo passwords, and the path `benchmark/ground-truth.yaml`, which documents the planted fake secrets on purpose.
+
+**Why.** So documentation and demo fixtures are not counted as findings in the benchmark, while the planted secrets in application code still are.
+
+**Verified (2026-12-21, Gitleaks v8.30.1, pinned image).**
+- `main` working tree (`dir` mode) and full history (`git` mode): 0 findings with the default rules. The demo passwords are below the generic rule's entropy threshold, so today the first allowlist is a guard, not a fix.
+- In a scratch folder: a fake key in app config is still reported with this config; the same key in `benchmark/ground-truth.yaml` is suppressed.
+- `AKIAFAKEFAKEFAKEFAKE` is **not** reported by the default `aws-access-token` rule (Shannon entropy 2.17, rule threshold 3). The planted key therefore uses `AKIAFAKE` followed by random characters, which is still obviously fake but realistic enough to be detectable. Planting an undetectable key would make Gitleaks look worse than it is.
+
+**Benchmark consequence.** Gitleaks auto-loads `.gitleaks.toml` from the scan root. The "default rules only" run in Phase 5 must pass an explicit config containing only `[extend] useDefault = true`; the run with this file is the "after tuning" run.
+
+## D11. Authorization test policy: 403 and 404 both mean "denied" (2026-12-21)
+
+**Decision.** The Phase 4 policy file has an outcome `deny` that accepts 403 **or** 404, next to `allow` (2xx) and `unauthenticated` (401). It is not split into separate 403 and 404 expectations.
+
+**Why.** By design (D7), ownership failures return 404 so callers cannot tell "not yours" from "does not exist", while role failures return 403. Both mean the request was refused. Treating them as one outcome keeps the policy about who may do what, not about which status the implementation chose.
+
+**Guard against false passes.** A 404 also appears when a route does not exist at all, so `deny` alone cannot prove an endpoint is protected. The generator will therefore also run the `allow` case for the resource owner on every endpoint (2xx expected). A typo in a path then fails the allow case instead of silently passing the deny case.
+
+## D12. The vulnerable branch, ground truth and exploit tests (2026-12-21)
+
+**Branch model.** `vulnerable` is `main` plus one commit per planted flaw, each titled `VULN-NN: ...`. It is rebased onto `main` whenever `main` changes, so the only difference between the branches is the planted flaws. Test sources are identical on both branches; `benchmark/verify_exploits.py` refuses to run if they differ or if `vulnerable` is not based on the current `main`. The planted code carries no comments that point at the flaw, so scanners get no hints. The branch is never pushed to any deployment target.
+
+**Ground truth.** `benchmark/ground-truth.yaml` lists every flaw with id, file, line, a unique `anchor` (text on that line), endpoint, CWE list, OWASP category and a one-line description. Line numbers are never typed by hand: `benchmark/ground_truth.py --ref vulnerable --fix` computes them from the anchors, and `make ground-truth` fails if any is stale. For a flaw that is a missing check, the location is where the check belongs.
+
+**OWASP mapping.** Each flaw gets one OWASP Top 10 **2021** category, chosen by the nature of the flaw (for example a hard-coded signing secret is A02 Cryptographic Failures, a hard-coded AWS key is A07), plus an OWASP API Security Top 10 **2023** category where one applies. The 2021 edition is used because it is the edition whose categories were checked for every flaw here; mappings to newer editions are not claimed.
+
+**Exploit tests.** Each flaw has one test in `app/src/test/java/dev/authguard/ledger/exploits/`. Runtime flaws are exercised through the HTTP API in `PlantedFlawExploitIT` (Testcontainers PostgreSQL). Flaws in the dependency set, config, Dockerfile and Terraform are checked statically in `PlantedFlawStaticCheckTest`, because they have no endpoint to exploit on localhost. A test must **pass** on `main` and **fail with an assertion** on `vulnerable`; an error (for example the context failing to start) does not count. `make exploits` runs both branches in separate git worktrees under `$AUTHGUARD_CACHE/worktrees` and writes `benchmark/results/exploit-verification.md` and `.json` from the surefire and failsafe XML reports.
+
+**Secret flaws.** VULN-05 (HS256 signing secret) and VULN-10 (AWS key pair) are fake and listed with `planted_value` in the ground truth. VULN-10 uses `AKIAFAKEQ7RZ4M2XWT6N` rather than `AKIAFAKEFAKEFAKEFAKE` because Gitleaks' default AWS rule ignores the low-entropy form (D10); a planted secret that no default scanner can see would only measure the entropy filter. The VULN-05 exploit test reads the secret from the ground truth file instead of repeating it in test code.

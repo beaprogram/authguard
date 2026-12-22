@@ -6,7 +6,7 @@ ENV := . scripts/env.sh &&
 MVN := $(ENV) ./mvnw -B -ntp
 
 .DEFAULT_GOAL := help
-.PHONY: help build test check-pins up down logs threat-model iac-validate demo bench clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model ground-truth exploits iac-validate demo bench clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -14,9 +14,16 @@ help: ## List targets
 build: ## Compile all modules without running tests
 	$(MVN) -DskipTests package
 
-test: check-pins ## Check pins and threat model, then run every module's unit and integration tests
+test: check-pins ## Check pins, threat model and ground truth, then run every module's unit and integration tests
 	$(ENV) uv run --quiet threat-model/generate.py --check
+	$(ENV) uv run --quiet benchmark/ground_truth.py
 	$(MVN) verify
+
+ground-truth: ## Check benchmark/ground-truth.yaml anchors and line numbers against the vulnerable branch
+	$(ENV) uv run --quiet benchmark/ground_truth.py --ref vulnerable
+
+exploits: ground-truth ## Run every exploit test on main and on vulnerable (in worktrees); write benchmark/results/exploit-verification.*
+	$(ENV) uv run --quiet benchmark/verify_exploits.py
 
 threat-model: ## Regenerate the Threat Dragon JSON and threats.md from threat-model/threats.yaml
 	$(ENV) uv run --quiet threat-model/generate.py

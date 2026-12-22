@@ -1,0 +1,16 @@
+# Gitleaks configuration: default rules plus two narrow, documented allowlists.
+# See docs/decisions.md, D10. Gitleaks loads this file automatically from the scan root;
+# the untuned benchmark run must pass a defaults-only config explicitly instead.
+
+title = "AuthGuard gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Documented demo credentials for the localhost-only dev and test profiles (README, dev seed, tests)."
+regexes = ['''\b(alice|bob|admin)-(dev|test)-password\b''']
+
+[[allowlists]]
+description = "benchmark/ground-truth.yaml lists the planted fake secrets on purpose; findings in the app code still count."
+paths = ['''(^|/)benchmark/ground-truth\.yaml$''']
