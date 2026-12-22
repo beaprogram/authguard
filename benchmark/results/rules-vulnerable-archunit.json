@@ -82,5 +82,11 @@
     "file": "app/src/main/java/dev/authguard/ledger/api/MeController.java",
     "line": 34,
     "message": "dev.authguard.ledger.api.MeController.update(dev.authguard.ledger.security.AuthenticatedUser, dev.authguard.ledger.api.dto.ApiDtos$UpdateProfileRequest): binds privileged field UpdateProfileRequest.role from the request but is not admin-only (MeController.java:34)"
+  },
+  {
+    "rule": "AG-ARCH-07",
+    "file": "app/src/main/java/dev/authguard/ledger/service/AccountService.java",
+    "line": 46,
+    "message": "dev.authguard.ledger.service.AccountService.statement(long): @OwnershipExempt is not on the reviewed exemption allowlist (AccountService.java:46)"
   }
 ]

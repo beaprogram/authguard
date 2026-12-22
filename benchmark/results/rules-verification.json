@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T03:48:02+00:00",
+  "generated_at": "2026-12-22T04:03:03+00:00",
   "refs": {
     "safe": {
       "ref": "main",
-      "sha": "a358569fd7705018cfe32408231b6fbe0451d903",
+      "sha": "4a9fb4afd74cfd8c144e69ef00f9ce89e90f94da",
       "maven_exit": 0,
       "archunit_report_found": true,
       "semgrep_test_exit": 0,
@@ -11,6 +11,8 @@
       "semgrep_errors": 0,
       "self_tests": {
         "archUnitImportsLedgerApiClasses": "passed",
+        "ag07_staleAllowlistEntriesAreReported": "passed",
+        "ag07_exemptionsOffTheAllowlistOrWithAnotherReasonAreFlagged": "passed",
         "ag06_privilegedFieldInNonAdminEndpointIsFlagged": "passed",
         "ag03_tokenParsingOutsideTheJwtClassIsFlagged": "passed",
         "ag05_unguardedReadsOfOwnedDataAreFlagged": "passed",
@@ -19,6 +21,7 @@
         "ag01_allowlistedEndpointIsAccepted": "passed",
         "ag02_controllerUsingARepositoryIsFlagged": "passed",
         "ag03_missingJwtClassIsFlagged": "passed",
+        "allowlistFileFormatIsStrict": "passed",
         "ag01_endpointsWithoutAuthorizationAreFlagged": "passed",
         "everyViolationEndsWithASourceLocation": "passed"
       },
@@ -29,14 +32,16 @@
         "rule(String)[3]": "passed",
         "rule(String)[4]": "passed",
         "rule(String)[5]": "passed",
-        "rule(String)[6]": "passed"
+        "rule(String)[6]": "passed",
+        "rule(String)[7]": "passed",
+        "exemptionAllowlistHasNoStaleEntries": "passed"
       },
       "archunit": [],
       "semgrep": []
     },
     "vulnerable": {
       "ref": "vulnerable",
-      "sha": "7155c0fcfc1c360d26114cd8b6efa0bff108f3cb",
+      "sha": "b35dc194065b30dd6ba38a62fdf953c7a7e97aca",
       "maven_exit": 0,
       "archunit_report_found": true,
       "semgrep_test_exit": 0,
@@ -44,6 +49,8 @@
       "semgrep_errors": 0,
       "self_tests": {
         "archUnitImportsLedgerApiClasses": "passed",
+        "ag07_staleAllowlistEntriesAreReported": "passed",
+        "ag07_exemptionsOffTheAllowlistOrWithAnotherReasonAreFlagged": "passed",
         "ag06_privilegedFieldInNonAdminEndpointIsFlagged": "passed",
         "ag03_tokenParsingOutsideTheJwtClassIsFlagged": "passed",
         "ag05_unguardedReadsOfOwnedDataAreFlagged": "passed",
@@ -52,6 +59,7 @@
         "ag01_allowlistedEndpointIsAccepted": "passed",
         "ag02_controllerUsingARepositoryIsFlagged": "passed",
         "ag03_missingJwtClassIsFlagged": "passed",
+        "allowlistFileFormatIsStrict": "passed",
         "ag01_endpointsWithoutAuthorizationAreFlagged": "passed",
         "everyViolationEndsWithASourceLocation": "passed"
       },
@@ -62,7 +70,9 @@
         "rule(String)[3]": "passed",
         "rule(String)[4]": "failure",
         "rule(String)[5]": "failure",
-        "rule(String)[6]": "failure"
+        "rule(String)[6]": "failure",
+        "rule(String)[7]": "failure",
+        "exemptionAllowlistHasNoStaleEntries": "passed"
       },
       "archunit": [
         {
@@ -148,6 +158,12 @@
           "file": "app/src/main/java/dev/authguard/ledger/api/MeController.java",
           "line": 34,
           "message": "dev.authguard.ledger.api.MeController.update(dev.authguard.ledger.security.AuthenticatedUser, dev.authguard.ledger.api.dto.ApiDtos$UpdateProfileRequest): binds privileged field UpdateProfileRequest.role from the request but is not admin-only (MeController.java:34)"
+        },
+        {
+          "rule": "AG-ARCH-07",
+          "file": "app/src/main/java/dev/authguard/ledger/service/AccountService.java",
+          "line": 46,
+          "message": "dev.authguard.ledger.service.AccountService.statement(long): @OwnershipExempt is not on the reviewed exemption allowlist (AccountService.java:46)"
         }
       ],
       "semgrep": [

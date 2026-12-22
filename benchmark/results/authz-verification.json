@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-22T04:03:28+00:00",
+  "refs": {
+    "safe": {
+      "ref": "main",
+      "sha": "4a9fb4afd74cfd8c144e69ef00f9ce89e90f94da",
+      "maven_exit": 0,
+      "self_tests": {
+        "PlannerTest.servedEndpointsMissingFromThePolicyFailCoverageAndAreProbedDefaultDeny": "passed",
+        "PlannerTest.policyEntriesForEndpointsThatAreNotServedFailCoverage": "passed",
+        "PlannerTest.ignoredEndpointsProduceNoChecks": "passed",
+        "PlannerTest.pathVariablesWithRegexAreExpanded": "passed",
+        "PlannerTest.policyCasesBecomeOneCheckPerPersona": "passed",
+        "PolicyLoaderTest.theLedgerApiPolicyIsValid": "passed",
+        "PolicyLoaderTest.everyCaseMustNameEveryPersona": "passed",
+        "PolicyLoaderTest.typosAreErrorsNotSilentSkips": "passed",
+        "PolicyLoaderTest.duplicateEndpointsAreRejected": "passed",
+        "PolicyLoaderTest.parsesSingleCaseAndMultiCaseEndpoints": "passed",
+        "RunnerTest.nonLocalTargetsAreRefused": "passed",
+        "RunnerTest.selectReadsDottedPaths": "passed",
+        "RunnerTest.idorIsFlaggedAndNothingElse": "passed",
+        "RunnerTest.correctAppPassesEveryCheck": "passed"
+      },
+      "suite_errors": []
+    },
+    "vulnerable": {
+      "ref": "vulnerable",
+      "sha": "b35dc194065b30dd6ba38a62fdf953c7a7e97aca",
+      "maven_exit": 0,
+      "self_tests": {
+        "PlannerTest.servedEndpointsMissingFromThePolicyFailCoverageAndAreProbedDefaultDeny": "passed",
+        "PlannerTest.policyEntriesForEndpointsThatAreNotServedFailCoverage": "passed",
+        "PlannerTest.ignoredEndpointsProduceNoChecks": "passed",
+        "PlannerTest.pathVariablesWithRegexAreExpanded": "passed",
+        "PlannerTest.policyCasesBecomeOneCheckPerPersona": "passed",
+        "PolicyLoaderTest.theLedgerApiPolicyIsValid": "passed",
+        "PolicyLoaderTest.everyCaseMustNameEveryPersona": "passed",
+        "PolicyLoaderTest.typosAreErrorsNotSilentSkips": "passed",
+        "PolicyLoaderTest.duplicateEndpointsAreRejected": "passed",
+        "PolicyLoaderTest.parsesSingleCaseAndMultiCaseEndpoints": "passed",
+        "RunnerTest.nonLocalTargetsAreRefused": "passed",
+        "RunnerTest.selectReadsDottedPaths": "passed",
+        "RunnerTest.idorIsFlaggedAndNothingElse": "passed",
+        "RunnerTest.correctAppPassesEveryCheck": "passed"
+      },
+      "suite_errors": []
+    }
+  },
+  "generator_identical": true,
+  "flaw_mapping": {
+    "flaws": [
+      {
+        "id": "VULN-01",
+        "title": "IDOR on GET /api/accounts/{id}",
+        "endpoint": "GET /api/accounts/{id}",
+        "detection": "access granted",
+        "failed_checks": 2
+      },
+      {
+        "id": "VULN-02",
+        "title": "Missing @PreAuthorize on admin user export",
+        "endpoint": "GET /api/exports/users",
+        "detection": "access granted",
+        "failed_checks": 3
+      },
+      {
+        "id": "VULN-03",
+        "title": "Controller calls repository directly, skipping the ownership check",
+        "endpoint": "GET /api/accounts/{id}/transactions",
+        "detection": "access granted",
+        "failed_checks": 2
+      },
+      {
+        "id": "VULN-06",
+        "title": "Mass assignment lets a user set their own role",
+        "endpoint": "PATCH /api/me",
+        "detection": "not detected",
+        "failed_checks": 0
+      },
+      {
+        "id": "VULN-07",
+        "title": "Role check on a client-provided header",
+        "endpoint": "GET /api/transactions/all",
+        "detection": "flagged only",
+        "failed_checks": 1
+      },
+      {
+        "id": "VULN-08",
+        "title": "Transaction list leaks other users' data via accountId parameter",
+        "endpoint": "GET /api/transactions?accountId=",
+        "detection": "access granted",
+        "failed_checks": 2
+      },
+      {
+        "id": "VULN-16",
+        "title": "Transfer from an account the caller does not own",
+        "endpoint": "POST /api/transfers",
+        "detection": "access granted",
+        "failed_checks": 2
+      },
+      {
+        "id": "VULN-17",
+        "title": "Any user can rename any other user",
+        "endpoint": "PATCH /api/users/{id}",
+        "detection": "flagged only",
+        "failed_checks": 3
+      },
+      {
+        "id": "VULN-18",
+        "title": "Withdrawal from an account the caller does not own",
+        "endpoint": "POST /api/accounts/{id}/transactions",
+        "detection": "access granted",
+        "failed_checks": 2
+      },
+      {
+        "id": "VULN-19",
+        "title": "Unreviewed ownership exemption on account statements",
+        "endpoint": "GET /api/accounts/{id}/statement",
+        "detection": "access granted",
+        "failed_checks": 3
+      }
+    ],
+    "unmatched_failures": []
+  },
+  "problems": [],
+  "ok": true
+}
