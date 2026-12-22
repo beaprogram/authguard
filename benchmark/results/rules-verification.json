@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-22T03:44:59+00:00",
+  "generated_at": "2026-12-22T03:48:02+00:00",
   "refs": {
     "safe": {
       "ref": "main",
-      "sha": "ff6209236a6925a7a3db3f73dff3dff9e7daa432",
+      "sha": "a358569fd7705018cfe32408231b6fbe0451d903",
       "maven_exit": 0,
       "archunit_report_found": true,
       "semgrep_test_exit": 0,
@@ -36,7 +36,7 @@
     },
     "vulnerable": {
       "ref": "vulnerable",
-      "sha": "f24b4666d87f81d4ddd7413f32694535d706fed9",
+      "sha": "7155c0fcfc1c360d26114cd8b6efa0bff108f3cb",
       "maven_exit": 0,
       "archunit_report_found": true,
       "semgrep_test_exit": 0,
