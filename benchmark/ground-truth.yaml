@@ -96,7 +96,7 @@ flaws:
     owasp_api_2023: "API3:2023 Broken Object Property Level Authorization"
     endpoint: "PATCH /api/me"
     file: app/src/main/java/dev/authguard/ledger/service/UserService.java
-    line: 31
+    line: 32
     anchor: "if (role != null) {"
     description: The profile update request gained a role field that the service applies, so a user can make themselves ADMIN.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln06_userCannotGrantThemselvesAdmin
@@ -216,7 +216,7 @@ flaws:
     owasp_api_2023: "API4:2023 Unrestricted Resource Consumption"
     endpoint: "POST /auth/login"
     file: app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java
-    line: 62
+    line: 64
     anchor: "Optional<AppUser> user = users.findByUsername(username);"
     description: The login no longer consults or updates the rate limiter, so passwords can be guessed without limit.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln15_loginBruteForceIsThrottled
