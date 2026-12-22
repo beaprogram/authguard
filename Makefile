@@ -77,11 +77,13 @@ iac-validate: ## terraform fmt/init/validate on infra/terraform (never plans or 
 	  && terraform init -backend=false -input=false -no-color >/dev/null \
 	  && terraform validate -no-color
 
-demo: ## Start the stack and reproduce the results table (Phase 5+)
-	@echo "make demo is not implemented yet (planned for Phase 5)." >&2; exit 1
+demo: ## Reproduce the results table from a fresh clone (Phase 7)
+	@echo "make demo is not implemented yet (planned for Phase 7)." >&2; exit 1
 
-bench: ## Run all scanners on the vulnerable branch and score them (Phase 5)
-	@echo "make bench is not implemented yet (planned for Phase 5)." >&2; exit 1
+bench: flaws ## Build the flaw branches, run AuthGuard, Semgrep p/default and ZAP on vulnerable and holdout, score them (D17, D18)
+	$(ENV) uv run --quiet benchmark/run_tools.py --branch vulnerable
+	$(ENV) uv run --quiet benchmark/run_tools.py --branch holdout
+	$(ENV) uv run --quiet benchmark/score.py
 
 clean: ## Remove build output
 	$(MVN) clean

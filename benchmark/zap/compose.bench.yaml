@@ -1,0 +1,11 @@
+# Override for benchmark runs (benchmark/run_tools.py, decisions D18). Used together with the
+# branch's own compose.yaml under a separate project name, so the stack from `make up` and its
+# image are never touched. Nothing is published on the host: the runner and ZAP reach the app as
+# localhost from inside its network namespace.
+services:
+  ledger-api:
+    image: authguard/ledger-api:bench
+    environment:
+      # Long enough for alice's token to outlive the ZAP scans (default 15m).
+      AUTHGUARD_JWT_TTL: 4h
+    ports: !reset []
