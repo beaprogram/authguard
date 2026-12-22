@@ -45,6 +45,7 @@ public final class AuthGuardRules {
     public static final String JWT_ASYMMETRIC_ONLY = "AG-ARCH-04";
     public static final String OWNED_DATA_THROUGH_GUARD = "AG-ARCH-05";
     public static final String PRIVILEGED_FIELDS_ADMIN_ONLY = "AG-ARCH-06";
+    public static final String EXEMPTIONS_ALLOWLISTED = "AG-ARCH-07";
 
     static final String CONTROLLER = "org.springframework.stereotype.Controller";
     static final String REQUEST_MAPPING = "org.springframework.web.bind.annotation.RequestMapping";
@@ -70,6 +71,7 @@ public final class AuthGuardRules {
         rules.put(JWT_ASYMMETRIC_ONLY, jwtVerificationIsAsymmetric(config));
         rules.put(OWNED_DATA_THROUGH_GUARD, ownedDataGoesThroughGuard(config));
         rules.put(PRIVILEGED_FIELDS_ADMIN_ONLY, privilegedFieldsOnlyInAdminEndpoints(config));
+        rules.put(EXEMPTIONS_ALLOWLISTED, ownershipExemptionsAreAllowlisted(config));
         return rules;
     }
 
@@ -270,6 +272,50 @@ public final class AuthGuardRules {
                 })
                 .as(PRIVILEGED_FIELDS_ADMIN_ONLY + " privileged fields are bound from requests only by admin-only endpoints")
                 .because("binding a role or owner field from a user's request lets the user set it (mass assignment, CWE-915)");
+    }
+
+    // ------------------------------------------------------------------ AG-ARCH-07
+
+    /**
+     * Every method with the exemption annotation is on the reviewed allowlist, with the same
+     * reason. A new exemption fails the build until the allowlist is changed on purpose.
+     */
+    public static ArchRule ownershipExemptionsAreAllowlisted(AuthGuardConfig config) {
+        return methods()
+                .that().areDeclaredInClassesThat().resideInAPackage(config.basePackage() + "..")
+                .and().areAnnotatedWith(config.ownershipExemptAnnotation())
+                .should(new ArchCondition<JavaMethod>("be on the reviewed exemption allowlist") {
+                    @Override
+                    public void check(JavaMethod method, ConditionEvents events) {
+                        String reviewed = config.ownershipExemptionAllowlist().get(method.getFullName());
+                        String reason = annotationValue(method, config.ownershipExemptAnnotation()).orElse("");
+                        if (reviewed == null) {
+                            events.add(SimpleConditionEvent.violated(method, format(method.getFullName(),
+                                    "@" + simpleName(config.ownershipExemptAnnotation()) + " is not on the reviewed exemption allowlist",
+                                    method.getSourceCodeLocation().toString())));
+                        } else if (!reviewed.equals(reason)) {
+                            events.add(SimpleConditionEvent.violated(method, format(method.getFullName(),
+                                    "exemption reason differs from the reviewed allowlist entry",
+                                    method.getSourceCodeLocation().toString())));
+                        }
+                    }
+                })
+                .allowEmptyShould(true)
+                .as(EXEMPTIONS_ALLOWLISTED + " every ownership exemption is on the reviewed allowlist")
+                .because("an exemption is a hole in the ownership check; adding one must be a deliberate, reviewed change (CWE-639, CWE-863)");
+    }
+
+    /** Allowlist entries whose method no longer exists or no longer carries the exemption. */
+    public static List<String> staleExemptionAllowlistEntries(AuthGuardConfig config, JavaClasses classes) {
+        Set<String> exempted = new LinkedHashSet<>();
+        for (JavaClass type : classes) {
+            for (JavaMethod method : type.getMethods()) {
+                if (method.isAnnotatedWith(config.ownershipExemptAnnotation())) {
+                    exempted.add(method.getFullName());
+                }
+            }
+        }
+        return config.ownershipExemptionAllowlist().keySet().stream().filter(m -> !exempted.contains(m)).sorted().toList();
     }
 
     // ------------------------------------------------------------------ helpers

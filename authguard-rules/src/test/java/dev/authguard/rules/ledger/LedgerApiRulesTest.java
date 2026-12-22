@@ -57,6 +57,13 @@ class LedgerApiRulesTest {
         assertThat(AuthGuardRules.missingConfiguredClasses(LedgerApiAuthGuardConfig.CONFIG, classes)).isEmpty();
     }
 
+    @Test
+    void exemptionAllowlistHasNoStaleEntries() {
+        assertThat(AuthGuardRules.staleExemptionAllowlistEntries(LedgerApiAuthGuardConfig.CONFIG, classes))
+                .as("entries in %s without a matching @OwnershipExempt method", LedgerApiAuthGuardConfig.EXEMPTION_ALLOWLIST)
+                .isEmpty();
+    }
+
     @ParameterizedTest(name = "{0}")
     @MethodSource("ruleIds")
     void rule(String id) {

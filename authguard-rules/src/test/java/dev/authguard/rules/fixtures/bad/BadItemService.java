@@ -36,6 +36,11 @@ public class BadItemService {
         return items.findAll();
     }
 
+    @Exempt("support tooling needs to read any item")
+    public Item notReviewed(long id) {
+        return items.findById(id).orElseThrow();
+    }
+
     @Exempt("")
     public Item blankReason(long id) {
         return items.findById(id).orElseThrow();

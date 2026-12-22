@@ -1,6 +1,8 @@
 package dev.authguard.rules;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -65,6 +67,7 @@ public final class AuthGuardConfig {
     private final String ownershipGuardClass;
     private final Set<String> ownedRepositories;
     private final String ownershipExemptAnnotation;
+    private final Map<String, String> ownershipExemptionAllowlist;
     private final Pattern ownerScopedMethod;
     private final Set<String> repositoryWriteMethods;
     private final Pattern adminExpression;
@@ -82,6 +85,7 @@ public final class AuthGuardConfig {
         this.ownershipGuardClass = Objects.requireNonNull(b.ownershipGuardClass, "ownershipGuardClass");
         this.ownedRepositories = Set.copyOf(b.ownedRepositories);
         this.ownershipExemptAnnotation = Objects.requireNonNull(b.ownershipExemptAnnotation, "ownershipExemptAnnotation");
+        this.ownershipExemptionAllowlist = Map.copyOf(b.ownershipExemptionAllowlist);
         this.ownerScopedMethod = b.ownerScopedMethod;
         this.repositoryWriteMethods = Set.copyOf(b.repositoryWriteMethods);
         this.adminExpression = b.adminExpression;
@@ -103,6 +107,8 @@ public final class AuthGuardConfig {
     public String ownershipGuardClass() { return ownershipGuardClass; }
     public Set<String> ownedRepositories() { return ownedRepositories; }
     public String ownershipExemptAnnotation() { return ownershipExemptAnnotation; }
+    /** Reviewed exemptions: method full name to the exact reason (rule AG-ARCH-07). */
+    public Map<String, String> ownershipExemptionAllowlist() { return ownershipExemptionAllowlist; }
     public Pattern ownerScopedMethod() { return ownerScopedMethod; }
     public Set<String> repositoryWriteMethods() { return repositoryWriteMethods; }
     public Pattern adminExpression() { return adminExpression; }
@@ -120,6 +126,7 @@ public final class AuthGuardConfig {
         private String ownershipGuardClass;
         private final Set<String> ownedRepositories = new LinkedHashSet<>();
         private String ownershipExemptAnnotation;
+        private final Map<String, String> ownershipExemptionAllowlist = new LinkedHashMap<>();
         /** Repository methods scoped to the caller by name, for example findByOwner_Id or findAllOwnedBy. */
         private Pattern ownerScopedMethod = Pattern.compile(".*(Owner|Owned).*");
         private final Set<String> repositoryWriteMethods = new LinkedHashSet<>(DEFAULT_REPOSITORY_WRITE_METHODS);
@@ -157,6 +164,12 @@ public final class AuthGuardConfig {
 
         public Builder ownershipExemptAnnotation(String annotationName) {
             this.ownershipExemptAnnotation = annotationName;
+            return this;
+        }
+
+        /** Reviewed exemptions, usually from {@link ExemptionAllowlist#load}. Empty means no exemption is allowed. */
+        public Builder ownershipExemptionAllowlist(Map<String, String> entries) {
+            ownershipExemptionAllowlist.putAll(entries);
             return this;
         }
 

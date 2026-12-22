@@ -7,6 +7,7 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.lang.ArchRule;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -23,16 +24,25 @@ class AuthGuardRulesTest {
     private static final String F = "dev.authguard.rules.fixtures";
     private static final JavaClasses GOOD = new ClassFileImporter().importPackages(F + ".common", F + ".good");
     private static final JavaClasses BAD = new ClassFileImporter().importPackages(F + ".common", F + ".bad");
-    private static final AuthGuardConfig GOOD_CONFIG = config(F + ".good.GoodJwtConfig");
-    private static final AuthGuardConfig BAD_CONFIG = config(F + ".bad.BadJwtConfig");
+    private static final Map<String, String> GOOD_ALLOWLIST = Map.of(
+            F + ".good.GoodItemService.forNightlyJob(long)", "system job: reads an item by an id that never comes from a request");
+    private static final Map<String, String> BAD_ALLOWLIST = Map.of(
+            F + ".bad.BadItemService.blankReason(long)", "a reason that does not match the annotation");
+    private static final AuthGuardConfig GOOD_CONFIG = config(F + ".good.GoodJwtConfig", GOOD_ALLOWLIST);
+    private static final AuthGuardConfig BAD_CONFIG = config(F + ".bad.BadJwtConfig", BAD_ALLOWLIST);
 
     /** Member name at the start of a violation line, for example "pkg.Class.method". */
     private static final Pattern MEMBER = Pattern.compile("^([\\w.$<>]+?)(\\(|:)");
     private static final Pattern LOCATION = Pattern.compile("\\((\\w+\\.java):(\\d+)\\)$");
 
     private static AuthGuardConfig config(String jwtClass) {
+        return config(jwtClass, Map.of());
+    }
+
+    private static AuthGuardConfig config(String jwtClass, Map<String, String> allowlist) {
         return AuthGuardConfig.forBasePackage(F)
                 .jwtConfigClass(jwtClass)
+                .ownershipExemptionAllowlist(allowlist)
                 .ownershipGuard(F + ".common.ItemGuard")
                 .ownedRepository(F + ".common.ItemRepository")
                 .ownershipExemptAnnotation(F + ".common.Exempt")
@@ -123,6 +133,34 @@ class AuthGuardRulesTest {
         assertThat(violations(AuthGuardRules.privilegedFieldsOnlyInAdminEndpoints(GOOD_CONFIG), GOOD)).isEmpty();
         assertThat(offenders(AuthGuardRules.privilegedFieldsOnlyInAdminEndpoints(BAD_CONFIG)))
                 .containsExactly("bad.BadItemController.updateProfile");
+    }
+
+    @Test
+    void ag07_exemptionsOffTheAllowlistOrWithAnotherReasonAreFlagged() {
+        assertThat(violations(AuthGuardRules.ownershipExemptionsAreAllowlisted(GOOD_CONFIG), GOOD)).isEmpty();
+        assertThat(offenders(AuthGuardRules.ownershipExemptionsAreAllowlisted(BAD_CONFIG)))
+                .containsExactlyInAnyOrder("bad.BadItemService.notReviewed", "bad.BadItemService.blankReason");
+    }
+
+    @Test
+    void ag07_staleAllowlistEntriesAreReported() {
+        AuthGuardConfig stale = config(F + ".good.GoodJwtConfig", Map.of(
+                F + ".good.GoodItemService.forNightlyJob(long)", "system job: reads an item by an id that never comes from a request",
+                F + ".good.GoodItemService.removedLongAgo(long)", "no longer exists"));
+
+        assertThat(AuthGuardRules.staleExemptionAllowlistEntries(GOOD_CONFIG, GOOD)).isEmpty();
+        assertThat(AuthGuardRules.staleExemptionAllowlistEntries(stale, GOOD))
+                .containsExactly(F + ".good.GoodItemService.removedLongAgo(long)");
+    }
+
+    @Test
+    void allowlistFileFormatIsStrict() {
+        assertThat(ExemptionAllowlist.parse(List.of("# comment", "", "a.B.c(long) | why"), "test"))
+                .containsExactly(Map.entry("a.B.c(long)", "why"));
+        assertThatThrownBy(() -> ExemptionAllowlist.parse(List.of("a.B.c(long) without reason"), "test"))
+                .hasMessageContaining("test:1");
+        assertThatThrownBy(() -> ExemptionAllowlist.parse(List.of("a.B.c(long) | x", "a.B.c(long) | y"), "test"))
+                .hasMessageContaining("duplicate");
     }
 
     @Test

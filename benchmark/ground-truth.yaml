@@ -259,3 +259,16 @@ flaws:
     anchor: "Account account = accounts.findByIdForUpdate(accountId)"
     description: Deposits and withdrawals load the account by id without the ownership check, so a user can withdraw from anyone's account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln18_bobCannotWithdrawFromAlicesAccount
+
+  - id: VULN-19
+    title: Unreviewed ownership exemption on account statements
+    category: access-control
+    cwe: [CWE-639]
+    owasp_top10_2021: "A01:2021 Broken Access Control"
+    owasp_api_2023: "API1:2023 Broken Object Level Authorization"
+    endpoint: "GET /api/accounts/{id}/statement"
+    file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
+    line: null
+    anchor: "@OwnershipExempt(\"statements are also built by the nightly reporting job"
+    description: A new statement endpoint loads the account by id and carries @OwnershipExempt to silence the ownership rule, so any user can read any account's statement.
+    exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln19_bobCannotReadAlicesStatement

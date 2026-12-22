@@ -1,0 +1,11 @@
+# Reviewed exceptions to ledger-api's ownership convention (rule AG-ARCH-07, decisions D14).
+#
+# Each method that reads owned data without OwnershipGuard carries @OwnershipExempt("reason").
+# The build fails if an exempt method is missing here, if its reason differs from the entry, or if
+# an entry no longer matches an exempt method. Adding a line is a security review decision.
+#
+# Format: <method full name, as ArchUnit prints it> | <reason, exactly as in @OwnershipExempt>
+dev.authguard.ledger.service.AccountService.create(dev.authguard.ledger.security.AuthenticatedUser, java.lang.String, java.lang.String) | references the caller's own user row by the authenticated id
+dev.authguard.ledger.service.UserService.me(dev.authguard.ledger.security.AuthenticatedUser) | loads the caller's own user row by the authenticated id
+dev.authguard.ledger.service.TransactionService.lockDestination(long) | transfer destination may belong to another user; only its currency is read and it is credited
+dev.authguard.ledger.devauth.DevTokenService.login(java.lang.String, java.lang.String, java.lang.String) | authentication: looks up the user who is logging in, by username

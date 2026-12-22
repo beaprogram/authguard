@@ -176,7 +176,7 @@ Whatever is chosen, the repository visibility must be decided with rule 3 in min
 
 **Generic rules, per-application configuration.** The ArchUnit rules (`authguard-rules/src/main`) know only framework conventions. `AuthGuardConfig` names the application's JWT class, ownership guard, owned repositories, exemption annotation and privileged field types. Framework types are referenced by name, so the rule library depends on ArchUnit alone and can be reused on another Spring service.
 
-**Rule ids are stable.** `AG-ARCH-01..06` and `AG-SEM-01..05` appear in rule descriptions, Semgrep metadata (`authguard_id`), reports and the Phase 5 scoring.
+**Rule ids are stable.** `AG-ARCH-01..07` and `AG-SEM-01..05` appear in rule descriptions, Semgrep metadata (`authguard_id`), reports and the Phase 5 scoring.
 
 **Explicit, reviewable exceptions.** Methods that read owned data without `OwnershipGuard` on purpose carry `@OwnershipExempt("reason")`, and AG-ARCH-05 rejects a blank reason. The annotation lives in ledger-api (class-file retention, no runtime effect) rather than in authguard-rules: authguard-rules already depends on ledger-api for its tests, and the reverse dependency would make a module cycle. Endpoints may skip AG-ARCH-01 only through the config allowlist, which is empty for ledger-api.
 
@@ -189,3 +189,18 @@ Whatever is chosen, the repository visibility must be decided with rule 3 in min
 **Gate on the current checkout.** `make test` now also runs the Semgrep rule tests and the Semgrep rules on `app/src/main`, and the ArchUnit rules run in the normal `verify` of authguard-rules. Any finding fails the build.
 
 **Open for Phase 5.** A rule finding is not always on the ground-truth line: AG-ARCH-06 reports the controller method that binds the body (`MeController`) while VULN-06's ground truth points at the service that applies the role, and AG-ARCH-02 reports field and constructor dependencies with line 0. The scoring rule (same file and line window, same endpoint, or extra accepted locations per flaw in the ground truth) will be decided and documented in Phase 5, before any score is computed.
+
+## D15. Rules freeze and a holdout set against overfitting (2026-12-21)
+
+**Problem.** The same project writes the planted flaws and the rules that detect them, so a score on the planted set alone can be called overfitted.
+
+**Freeze.** AuthGuard is frozen at the end of Phase 4: the commit that receives the "go" for Phase 5 is tagged `authguard-freeze` (local tag). Frozen paths: `authguard-rules/` (ArchUnit rules, their configuration, the exemption allowlist, Semgrep rules) and `authguard-testgen/` (generator and authorization policy). The Phase 5 scoring refuses to run if any frozen path differs from the tag (`git diff --quiet authguard-freeze -- authguard-rules authguard-testgen`). A later fix to a rule is allowed only as a new, separately reported run, never by rewriting the frozen results.
+
+**Holdout set.** After the freeze and before any score is computed, 4 to 5 new access-control flaws are planted on a separate branch `holdout`, based on `main` with the frozen paths unchanged, one commit per flaw (`HOLD-NN: ...`), without changing any rule or the policy. They follow the same rules as the planted set (D12):
+- own ground truth `benchmark/holdout-ground-truth.yaml`, same schema, ids `HOLD-NN`;
+- one exploit test per flaw in a separate class `HoldoutExploitIT` on `main`, which must pass on `main` and fail with an assertion on `holdout`, verified by the same scripts with `--vulnerable-ref holdout`;
+- the flaw list and ground truth are committed before AuthGuard or any scanner is run on `holdout`.
+
+The user may pick or approve the holdout flaws before they are planted, which removes the planter's knowledge of the rules from the choice.
+
+**Reporting.** Phase 5 reports detection for the original set (VULN-NN) and for the holdout set (HOLD-NN) in separate tables, for every tool. A combined figure, if shown, always appears next to the two separate ones.
