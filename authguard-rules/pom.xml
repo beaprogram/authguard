@@ -15,6 +15,11 @@
     <description>Security architecture rules (ArchUnit) run against ledger-api bytecode. Semgrep rules live in ./semgrep.</description>
 
     <dependencies>
+        <!-- The rule library itself needs only ArchUnit: every framework type is referenced by name. -->
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+        </dependency>
         <!-- The rules inspect the compiled ledger-api classes, so they need them on the test classpath. -->
         <dependency>
             <groupId>dev.authguard</groupId>

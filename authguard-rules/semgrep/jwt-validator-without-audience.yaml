@@ -1,0 +1,27 @@
+rules:
+  - id: authguard.jwt-validator-without-audience
+    languages: [java]
+    severity: ERROR
+    message: >-
+      This JWT validator does not check the audience (aud) claim, so a token issued for another
+      API by the same issuer is accepted here. Add a JwtClaimValidator for JwtClaimNames.AUD
+      (AG-SEM-04, CWE-287).
+    metadata:
+      authguard_id: AG-SEM-04
+      cwe: ["CWE-287: Improper Authentication"]
+      owasp: ["A07:2021 - Identification and Authentication Failures"]
+      category: security
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: new DelegatingOAuth2TokenValidator<$T>(...)
+              - pattern: new DelegatingOAuth2TokenValidator<>(...)
+              - pattern: new DelegatingOAuth2TokenValidator(...)
+          - pattern-not: new $V<$T>(..., new JwtClaimValidator<$U>(JwtClaimNames.AUD, ...), ...)
+          - pattern-not: new $V<>(..., new JwtClaimValidator<$U>(JwtClaimNames.AUD, ...), ...)
+          - pattern-not: new $V<$T>(..., new JwtClaimValidator<$U>("aud", ...), ...)
+          - pattern-not: new $V<>(..., new JwtClaimValidator<$U>("aud", ...), ...)
+          - pattern-not: new $V<$T>(..., new JwtAudienceValidator(...), ...)
+          - pattern-not: new $V<>(..., new JwtAudienceValidator(...), ...)
+      - pattern: $DECODER.setJwtValidator(JwtValidators.createDefaultWithIssuer(...))
+      - pattern: $DECODER.setJwtValidator(JwtValidators.createDefault())

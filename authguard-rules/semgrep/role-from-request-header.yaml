@@ -1,0 +1,29 @@
+rules:
+  - id: authguard.role-from-request-header
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Authorization data is read from the request header "$HEADER", which the client controls.
+      Take identity and roles only from the verified token (AG-SEM-02, CWE-807).
+    metadata:
+      authguard_id: AG-SEM-02
+      cwe: ["CWE-807: Reliance on Untrusted Inputs in a Security Decision"]
+      owasp: ["A01:2021 - Broken Access Control"]
+      category: security
+    patterns:
+      - pattern-either:
+          - pattern: $REQ.getHeader("$HEADER")
+          - pattern: $REQ.getHeaders("$HEADER")
+          - pattern: $REQ.getFirst("$HEADER")
+          - patterns:
+              - pattern-either:
+                  - pattern: |
+                      $RET $M(..., @RequestHeader("$HEADER") $TYPE $PARAM, ...) { ... }
+                  - pattern: |
+                      $RET $M(..., @RequestHeader(name = "$HEADER", ...) $TYPE $PARAM, ...) { ... }
+                  - pattern: |
+                      $RET $M(..., @RequestHeader(value = "$HEADER", ...) $TYPE $PARAM, ...) { ... }
+              - focus-metavariable: $PARAM
+      - metavariable-regex:
+          metavariable: $HEADER
+          regex: (?i).*(role|admin|permission|authorit|privilege|scope|group|user-?id|tenant).*

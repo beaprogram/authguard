@@ -29,12 +29,19 @@
         <java.version>25</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <archunit.version>1.5.1</archunit.version>
+        <!-- make rules sets this to run AuthGuard's rules without ledger-api's own tests (they fail on the vulnerable branch by design). -->
+        <authguard.skipAppTests>false</authguard.skipAppTests>
         <!-- Empty default so @{argLine} resolves even when no other plugin (for example JaCoCo) sets it. -->
         <argLine></argLine>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit-junit5</artifactId>

@@ -1,0 +1,31 @@
+rules:
+  - id: authguard.stack-trace-in-response
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Exception details are turned into text inside web error handling code, where they end up
+      in responses. Log them server-side and return a fixed message (AG-SEM-05, CWE-209).
+    metadata:
+      authguard_id: AG-SEM-05
+      cwe: ["CWE-209: Generation of Error Message Containing Sensitive Information"]
+      owasp: ["A05:2021 - Security Misconfiguration"]
+      category: security
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              @RestControllerAdvice
+              class $C { ... }
+          - pattern-inside: |
+              @ControllerAdvice
+              class $C { ... }
+          - pattern-inside: |
+              @RestController
+              class $C { ... }
+          - pattern-inside: |
+              @Controller
+              class $C { ... }
+      - pattern-either:
+          - pattern: $E.printStackTrace($WRITER)
+          - pattern: $E.getStackTrace()
+          - pattern: ExceptionUtils.getStackTrace($E)
+          - pattern: $BODY.setProperty($KEY, $E.getClass().getName())

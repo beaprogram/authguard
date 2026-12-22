@@ -18,6 +18,7 @@ public class UserService {
         this.users = users;
     }
 
+    @OwnershipExempt("loads the caller's own user row by the authenticated id")
     @Transactional(readOnly = true)
     public AppUser me(AuthenticatedUser caller) {
         return users.findById(caller.id()).orElseThrow(() -> new NotFoundException("User not found"));

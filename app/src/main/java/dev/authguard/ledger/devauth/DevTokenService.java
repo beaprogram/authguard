@@ -8,6 +8,7 @@ import dev.authguard.ledger.repository.UserRepository;
 import dev.authguard.ledger.security.JwtConfig;
 import dev.authguard.ledger.security.JwtProperties;
 import dev.authguard.ledger.security.LoginRateLimiter;
+import dev.authguard.ledger.service.OwnershipExempt;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -60,6 +61,7 @@ public class DevTokenService {
     public record IssuedToken(String accessToken, long expiresInSeconds) {
     }
 
+    @OwnershipExempt("authentication: looks up the user who is logging in, by username")
     @Transactional(readOnly = true)
     public IssuedToken login(String username, String password, String clientAddress) {
         rateLimiter.checkAllowed(username, clientAddress);

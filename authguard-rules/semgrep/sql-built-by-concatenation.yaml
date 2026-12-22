@@ -1,0 +1,26 @@
+rules:
+  - id: authguard.sql-built-by-concatenation
+    mode: taint
+    languages: [java]
+    severity: ERROR
+    message: >-
+      SQL text built from method input reaches $SINK. Pass the value as a bind parameter
+      instead of concatenating it into the query (AG-SEM-01, CWE-89).
+    metadata:
+      authguard_id: AG-SEM-01
+      cwe: ["CWE-89: Improper Neutralization of Special Elements used in an SQL Command"]
+      owasp: ["A03:2021 - Injection"]
+      category: security
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              $RET $METHOD(..., $TYPE $PARAM, ...) { ... }
+          - pattern: $PARAM
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $Q.$SINK($SQL, ...)
+          - metavariable-regex:
+              metavariable: $SINK
+              regex: ^(createNativeQuery|createQuery|query|queryForList|queryForObject|queryForMap|queryForRowSet|update|batchUpdate|execute|prepareStatement|prepareCall|executeQuery|executeUpdate|addBatch|sql)$
+          - focus-metavariable: $SQL

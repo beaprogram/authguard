@@ -98,6 +98,7 @@ public class TransactionService {
     }
 
     /** The destination may belong to anyone, so it is not an ownership-guarded load. */
+    @OwnershipExempt("transfer destination may belong to another user; only its currency is read and it is credited")
     private Account lockDestination(long accountId) {
         return accounts.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new NotFoundException("Account not found"));

@@ -34,6 +34,7 @@ public class AccountService {
     }
 
     /** The owner is always the caller; it is never taken from the request. */
+    @OwnershipExempt("references the caller's own user row by the authenticated id")
     @Transactional
     public Account create(AuthenticatedUser caller, String name, String currency) {
         AppUser owner = users.getReferenceById(caller.id());
