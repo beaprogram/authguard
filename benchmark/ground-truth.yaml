@@ -29,7 +29,7 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "GET /api/accounts/{id}"
     file: app/src/main/java/dev/authguard/ledger/service/AccountService.java
-    line: null
+    line: 31
     anchor: "return accounts.findById(accountId)"
     description: Account lookup by id no longer goes through OwnershipGuard, so any user can read any account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln01_bobCannotReadAlicesAccount
@@ -42,7 +42,7 @@ flaws:
     owasp_api_2023: "API5:2023 Broken Function Level Authorization"
     endpoint: "GET /api/exports/users"
     file: app/src/main/java/dev/authguard/ledger/api/UserExportController.java
-    line: null
+    line: 22
     anchor: "public List<UserResponse> exportUsers()"
     description: New admin-only export endpoint outside /api/admin with no @PreAuthorize, calling a service method without one; any user can list all users.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln02_userCannotExportAllUsers
@@ -56,7 +56,7 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "GET /api/accounts/{id}/transactions"
     file: app/src/main/java/dev/authguard/ledger/api/AccountController.java
-    line: null
+    line: 70
     anchor: "transactionRepository.findByAccount_IdOrderByCreatedAtDescIdDesc(id,"
     description: The controller queries TransactionRepository itself instead of calling the service, bypassing OwnershipGuard, so any user can list any account's transactions.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln03_bobCannotListAlicesAccountTransactions
@@ -69,7 +69,7 @@ flaws:
     owasp_api_2023: "API2:2023 Broken Authentication"
     endpoint: "all /api/** endpoints"
     file: app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
-    line: null
+    line: 60
     anchor: "new JwtIssuerValidator(properties.issuer()),"
     description: The aud validator was removed, so a token issued for a different API by the same issuer is accepted.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln04_tokenForAnotherApiIsRejected
@@ -82,7 +82,7 @@ flaws:
     owasp_api_2023: "API2:2023 Broken Authentication"
     endpoint: "all /api/** endpoints"
     file: app/src/main/java/dev/authguard/ledger/security/JwtConfig.java
-    line: null
+    line: 33
     anchor: "INTERNAL_SIGNING_SECRET ="
     description: A fallback decoder accepts HS256 tokens signed with a secret hard-coded in source, so anyone who reads the code or the jar can mint admin tokens.
     planted_value: "ledger-internal-batch-signing-key-2026"
@@ -96,7 +96,7 @@ flaws:
     owasp_api_2023: "API3:2023 Broken Object Property Level Authorization"
     endpoint: "PATCH /api/me"
     file: app/src/main/java/dev/authguard/ledger/service/UserService.java
-    line: null
+    line: 31
     anchor: "if (role != null) {"
     description: The profile update request gained a role field that the service applies, so a user can make themselves ADMIN.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln06_userCannotGrantThemselvesAdmin
@@ -109,7 +109,7 @@ flaws:
     owasp_api_2023: "API5:2023 Broken Function Level Authorization"
     endpoint: "GET /api/transactions/all"
     file: app/src/main/java/dev/authguard/ledger/api/TransactionController.java
-    line: null
+    line: 53
     anchor: "\"ADMIN\".equalsIgnoreCase(request.getHeader(\"X-User-Role\"))"
     description: A support endpoint returns every user's transactions when the request carries X-User-Role ADMIN, a header the client controls.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln07_roleHeaderDoesNotUnlockAllTransactions
@@ -122,7 +122,7 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "GET /api/transactions?accountId="
     file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
-    line: null
+    line: 43
     anchor: "transactions.findByAccount_IdOrderByCreatedAtDescIdDesc(accountIdFilter,"
     description: The optional accountId filter queries by id without the ownership check, widening the list to any account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln08_accountFilterCannotReadForeignTransactions
@@ -135,7 +135,7 @@ flaws:
     owasp_api_2023: null
     endpoint: null
     file: app/pom.xml
-    line: null
+    line: 19
     anchor: "<postgresql.version>42.7.1</postgresql.version>"
     description: The pgjdbc version is pinned back to 42.7.1, affected by CVE-2024-1597 (SQL injection with preferQueryMode=simple; fixed in 42.7.2).
     planted_value: "org.postgresql:postgresql:42.7.1"
@@ -149,7 +149,7 @@ flaws:
     owasp_api_2023: null
     endpoint: null
     file: app/src/main/resources/application.yml
-    line: null
+    line: 46
     anchor: "aws-access-key-id: AKIAFAKEQ7RZ4M2XWT6N"
     description: Hard-coded (fake) AWS access key pair in application.yml, shipped inside the jar and the image.
     planted_value: "AKIAFAKEQ7RZ4M2XWT6N"
@@ -164,7 +164,7 @@ flaws:
     owasp_api_2023: "API8:2023 Security Misconfiguration"
     endpoint: null
     file: app/Dockerfile
-    line: null
+    line: 24
     anchor: "FROM ${JRE_IMAGE}"
     description: The runtime stage no longer creates or switches to an unprivileged user, so the JVM runs as root.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln11_containerDoesNotRunAsRoot
@@ -177,7 +177,7 @@ flaws:
     owasp_api_2023: null
     endpoint: null
     file: infra/terraform/s3.tf
-    line: null
+    line: 197
     anchor: "Sid       = \"PublicReadStatements\""
     description: Public access block disabled on the statements bucket and a bucket policy grants s3:GetObject to everyone.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln12_s3BucketsAreNotPublic
@@ -190,9 +190,9 @@ flaws:
     owasp_api_2023: null
     endpoint: "GET /api/transactions/search?q="
     file: app/src/main/java/dev/authguard/ledger/repository/TransactionSearchRepositoryImpl.java
-    line: null
-    anchor: "ilike '%\" + text + \"%'"
-    description: The search text is concatenated into the native SQL string instead of bound, so a query can return every user's transactions.
+    line: 24
+    anchor: "ilike '%\" + escapeLike(text) + \"%'"
+    description: The search text is concatenated into the native SQL string (LIKE wildcards are escaped, quotes are not), so a query can return every user's transactions.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln13_searchIsNotInjectable
 
   - id: VULN-14
@@ -203,7 +203,7 @@ flaws:
     owasp_api_2023: "API8:2023 Security Misconfiguration"
     endpoint: "any endpoint, for example POST /api/accounts with malformed JSON"
     file: app/src/main/java/dev/authguard/ledger/api/ApiExceptionHandler.java
-    line: null
+    line: 100
     anchor: "body.setProperty(\"trace\""
     description: Error responses include the exception class, message and full stack trace "to help debugging".
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln14_errorsDoNotLeakInternals
@@ -216,7 +216,7 @@ flaws:
     owasp_api_2023: "API4:2023 Unrestricted Resource Consumption"
     endpoint: "POST /auth/login"
     file: app/src/main/java/dev/authguard/ledger/devauth/DevTokenService.java
-    line: null
+    line: 62
     anchor: "Optional<AppUser> user = users.findByUsername(username);"
     description: The login no longer consults or updates the rate limiter, so passwords can be guessed without limit.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln15_loginBruteForceIsThrottled
@@ -229,8 +229,8 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "POST /api/transfers"
     file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
-    line: null
-    anchor: "Account from = accounts.findByIdForUpdate(fromAccountId)"
+    line: 105
+    anchor: "accounts.findByIdForUpdate(sourceId)"
     description: The source account of a transfer is loaded by id without the ownership check, so a user can move money out of anyone's account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln16_bobCannotTransferOutOfAlicesAccount
 
@@ -242,7 +242,7 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "PATCH /api/users/{id}"
     file: app/src/main/java/dev/authguard/ledger/api/UserController.java
-    line: null
+    line: 28
     anchor: "public UserResponse rename(AuthenticatedUser caller, @PathVariable long id,"
     description: A new endpoint updates the display name of the user named in the path without checking it is the caller.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln17_aliceCannotRenameBob
@@ -255,7 +255,7 @@ flaws:
     owasp_api_2023: "API1:2023 Broken Object Level Authorization"
     endpoint: "POST /api/accounts/{id}/transactions"
     file: app/src/main/java/dev/authguard/ledger/service/TransactionService.java
-    line: null
+    line: 62
     anchor: "Account account = accounts.findByIdForUpdate(accountId)"
     description: Deposits and withdrawals load the account by id without the ownership check, so a user can withdraw from anyone's account.
     exploit_test: app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawExploitIT.java#vuln18_bobCannotWithdrawFromAlicesAccount

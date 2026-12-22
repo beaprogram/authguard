@@ -2,7 +2,7 @@
 
 Security architecture checks for a Spring Boot service, focused on broken access control (OWASP Top 10 A01). AuthGuard enforces security rules as code (ArchUnit plus custom Semgrep rules), generates authorization tests for every endpoint (user A, user B, admin, anonymous), and is benchmarked against off-the-shelf scanners on a branch with deliberately planted flaws.
 
-> Status: Phase 1 (secure baseline app and threat model). Benchmark results: TBD. No scanner has been run yet.
+> Status: Phase 2 (planted flaws, ground truth and exploit tests). Benchmark results: TBD. No scanner has been run yet.
 
 ## Layout
 
@@ -41,6 +41,10 @@ Authorization design: [docs/decisions.md, D7](docs/decisions.md).
 
 STRIDE threats across the API, the dev token issuer, PostgreSQL, the statements bucket and the build pipeline. Each is mitigated by a named control or accepted with a written reason. All counts and coverage figures are computed by `threat-model/generate.py` and published in [threat-model/threats.md](threat-model/threats.md); none are typed by hand.
 
+## Planted flaws (benchmark target)
+
+The `vulnerable` branch is `main` plus one commit per planted flaw, mostly broken access control, each tagged with a CWE and an OWASP Top 10 2021 category in [benchmark/ground-truth.yaml](benchmark/ground-truth.yaml). Every flaw has an exploit test that passes on `main` and fails on `vulnerable`; `make exploits` runs both branches and writes [benchmark/results/exploit-verification.md](benchmark/results/exploit-verification.md). Branch model and rules: [docs/decisions.md, D12](docs/decisions.md).
+
 ## Requirements
 
 - JDK 25 (the build enforces this)
@@ -56,6 +60,7 @@ make test          # pin check, threat model check, unit tests, integration test
 make up            # PostgreSQL + ledger-api (dev profile) on http://127.0.0.1:8080
 make down          # stop the stack
 make iac-validate  # terraform fmt, init and validate (no plan, no apply, no AWS account needed)
+make exploits      # exploit tests on main and vulnerable, writes benchmark/results/exploit-verification.*
 make help          # all targets
 ```
 
