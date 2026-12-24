@@ -1,0 +1,33 @@
+# Reviewed findings that must not block the merge gate (decisions D20). Each entry names one finding
+# by its fingerprint (ci/common.py; no line numbers), says whether it is a false positive or an
+# accepted risk, and why. Accepted findings stay in every report and in code scanning; they only stop
+# blocking. ci/scan.py reports an entry that matches nothing as stale. Changing this file is a change
+# to the security controls: a pull request needs the `security-reviewed` label (D19).
+# docs/false-positives.md is generated from this file.
+
+accepted:
+  - suite: semgrep
+    fingerprint: "semgrep|detected-bcrypt-hash|app/src/main/resources/db/dev-seed/R__dev_seed.sql|app/src/main/resources/db/dev-seed/R__dev_seed.sql:2909b6a43d20c957"
+    kind: false-positive
+    reason: "BCrypt hash of alice's documented demo password in the dev-profile seed (decisions D10). The seed runs only with the dev profile on the localhost stack; the password is published in the README on purpose."
+    reviewed: 2026-12-24
+  - suite: semgrep
+    fingerprint: "semgrep|detected-bcrypt-hash|app/src/main/resources/db/dev-seed/R__dev_seed.sql|app/src/main/resources/db/dev-seed/R__dev_seed.sql:c154237b330c69d2"
+    kind: false-positive
+    reason: "BCrypt hash of bob's documented demo password in the dev-profile seed (decisions D10); same reasoning as alice's."
+    reviewed: 2026-12-24
+  - suite: semgrep
+    fingerprint: "semgrep|detected-bcrypt-hash|app/src/main/resources/db/dev-seed/R__dev_seed.sql|app/src/main/resources/db/dev-seed/R__dev_seed.sql:8fbd485c575c2ead"
+    kind: false-positive
+    reason: "BCrypt hash of admin's documented demo password in the dev-profile seed (decisions D10); same reasoning as alice's."
+    reviewed: 2026-12-24
+  - suite: checkov
+    fingerprint: "checkov|CKV_DOCKER_7|app/Dockerfile|app/Dockerfile.FROM"
+    kind: false-positive
+    reason: "Both FROM lines use build arguments whose defaults are tag plus digest (eclipse-temurin:25-...@sha256:...), checked against images.env by scripts/check-pins.sh. Checkov does not resolve ARG defaults and sees an untagged image."
+    reviewed: 2026-12-24
+  - suite: checkov
+    fingerprint: "checkov|CKV_DOCKER_2|app/Dockerfile|app/Dockerfile."
+    kind: accepted-risk
+    reason: "The image has no HEALTHCHECK on purpose: the JRE image has no curl or wget, and adding one only for this would add attack surface. Health is served at /actuator/health for the orchestrator's HTTP probe (Kubernetes ignores Docker HEALTHCHECK); the CI stack waits on that endpoint."
+    reviewed: 2026-12-24

@@ -35,3 +35,4 @@ benchmark/.work/
 
 # CI scan output (ci/scan.py, ci/gate.py)
 ci-out/
+ci-out-main/

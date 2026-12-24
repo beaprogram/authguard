@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.5"]
+# dependencies = ["pyyaml==6.0.5", "certifi==2026.11.20"]
 # ///
 """Score every tool against the ground truth with the rule in decisions D17.
 
@@ -40,7 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
-from cwe import Catalog, cwe_ids
+from cwe import CATALOG_URL, Catalog, cwe_ids
 from javasrc import line_members
 from worktrees import ROOT
 
@@ -344,7 +344,7 @@ def write(report: dict) -> None:
              f"- CWE relations: {report['cwe_catalog']['version']} (sha256 `{report['cwe_catalog']['sha256'][:16]}...`), ChildOf in view 1000, Pillars excluded; CWEs for findings without their own: `benchmark/finding-cwes.yaml`",
              "- Generated checks: \"proven access\" = a 2xx where the policy expects deny or 401, for a caller who does not own the resource; \"policy-drift flag\" = any other failed generated check (no proof of access). The headline row counts proven access only.",
              "- False positives: findings with no counted match, so findings listed under \"location only\" are included.",
-             f"- Semgrep ruleset: p/default, {report['ruleset']['rules']} rules, sha256 `{report['ruleset']['sha256'][:16]}...`",
+             f"- Semgrep ruleset: p/default, {report['ruleset']['rules']} rules, SHA-256 of the rules `{report['ruleset']['sha256'][:16]}...`",
              f"- ZAP: `{report['zap_image'].split('@')[0]}`, authenticated as {report['zap_auth']}; risk Low and above",
              "- Runtime: wall clock of the tool run on that branch. AuthGuard includes compiling the app; ZAP excludes building and starting the stack.",
              ""]
@@ -435,7 +435,7 @@ def main() -> int:
         "main_sha": meta_v["main_sha"], "freeze_sha": meta_v["freeze_tag"],
         "ruleset": meta_v["tools"]["semgrep"]["ruleset"], "zap_image": meta_v["tools"]["zap"]["image"],
         "zap_auth": meta_v["tools"]["zap"]["authenticated_as"],
-        "cwe_catalog": {"version": catalog.version, "sha256": catalog.sha256, "source": "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"},
+        "cwe_catalog": {"version": catalog.version, "sha256": catalog.sha256, "source": CATALOG_URL},
         "sets": sets, "combined": {"flaws": sum(s["flaws"] for s in sets.values()), "rows": combined_rows},
     }
     write(report)

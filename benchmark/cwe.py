@@ -5,8 +5,8 @@ view (CWE-1000), leaving out Pillars: a Pillar such as CWE-693 or CWE-284 spans 
 weaknesses. Two CWEs are related when their families overlap (same CWE, ancestor, or a shared
 non-Pillar ancestor). Categories and unknown ids have only themselves as family.
 
-The catalog (https://cwe.mitre.org/data/xml/cwec_latest.xml.zip) is downloaded once into
-$AUTHGUARD_CACHE/cwe/; its version and SHA-256 are recorded with the scores.
+The catalog is pinned: version 5.1 from its versioned URL, checked against its SHA-256, downloaded
+once into $AUTHGUARD_CACHE/cwe/. A newer MITRE release cannot change the families unnoticed.
 """
 
 from __future__ import annotations
@@ -14,27 +14,29 @@ from __future__ import annotations
 import hashlib
 import io
 import re
-import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from functools import cache
 from pathlib import Path
 
+from download import fetch
 from worktrees import cache_dir
 
-CATALOG_URL = "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
+CATALOG_URL = "https://cwe.mitre.org/data/xml/cwec_v5.1.xml.zip"
+CATALOG_SHA256 = "e04ddb2205652ad60d85116333e20b88f136229b9207b34b6b43dcff15257a56"
 CWE_RE = re.compile(r"CWE-(\d+)")
 
 
 class Catalog:
     def __init__(self) -> None:
-        path = cache_dir() / "cwe" / "cwec_latest.xml.zip"
+        path = cache_dir() / "cwe" / "cwec_v5.1.xml.zip"
         if not path.is_file():
             path.parent.mkdir(parents=True, exist_ok=True)
-            with urllib.request.urlopen(CATALOG_URL, timeout=180) as response:
-                path.write_bytes(response.read())
+            path.write_bytes(fetch(CATALOG_URL))
         data = path.read_bytes()
         self.sha256 = hashlib.sha256(data).hexdigest()
+        if self.sha256 != CATALOG_SHA256:
+            raise SystemExit(f"{path} has SHA-256 {self.sha256}, expected {CATALOG_SHA256}: delete it to download again")
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             name = next(n for n in archive.namelist() if n.endswith(".xml"))
             root = ET.fromstring(archive.read(name))

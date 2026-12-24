@@ -67,6 +67,7 @@ def decide(results_dir: Path, suites: list[str], head: str, base: str | None, la
         block = blocking(result)
         base_side = result.get("base") or {}
         rows.append({"suite": suite, "policy": result["policy"], "status": "ok", "head": len(result["head"]["findings"]),
+                     "accepted": sum(1 for f in result["head"]["findings"] if f.get("accepted")),
                      "blocking": len(block), "seconds": result.get("seconds"),
                      "base": "not needed" if base_side.get("skipped") else "commit range" if base_side.get("note")
                      else ("scanned" if base_side else "none")})
@@ -91,9 +92,10 @@ def markdown(report: dict) -> str:
     lines = [f"## AuthGuard merge gate: {'BLOCKED' if report['verdict'] == 'blocked' else 'passed'}", ""]
     base = f"`{report['base'][:12]}`" if report["base"] else "none"
     lines.append(f"Head `{report['head'][:12]}`, base {base}. Pipeline time from run start to gate: {duration(report.get('pipeline_seconds'))}.")
-    lines += ["", "| Suite | Policy | Status | Findings at head | Blocking | Base scan | Suite time |", "|---|---|---|---|---|---|---|"]
+    lines += ["", "| Suite | Policy | Status | Findings at head | Accepted (reviewed) | Blocking | Base scan | Suite time |",
+              "|---|---|---|---|---|---|---|---|"]
     for r in report["rows"]:
-        lines.append(f"| {r['suite']} | {r['policy']} | {r['status']} | {'' if r['head'] is None else r['head']} | "
+        lines.append(f"| {r['suite']} | {r['policy']} | {r['status']} | {'' if r['head'] is None else r['head']} | {r.get('accepted', '')} | "
                      f"{'' if r['blocking'] is None else r['blocking']} | {r.get('base', '')} | {duration(r['seconds'])} |")
     if report["blocking"]:
         lines += ["", "### What blocks", ""]

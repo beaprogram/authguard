@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.5"]
+# dependencies = ["pyyaml==6.0.5", "certifi==2026.11.20"]
 # ///
 """Run one CI scan suite on a head commit and, when needed, its base commit (decisions D19).
 
@@ -38,19 +38,19 @@ import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 import yaml
-from common import POLICY, ROOT, SUITES, blocking, finding, image, is_blocking_class, read_json, sarif, secret_hash, write_json
+from common import (POLICY, ROOT, SUITES, apply_accepted, blocking, finding, image, is_blocking_class, read_json, sarif,
+                    secret_hash, write_json)
 
+from download import ruleset
 from javasrc import line_members  # benchmark/javasrc.py, on sys.path via common
 from worktrees import cache_dir, git, logs_dir, prepare_worktree, resolve
 
-RULESET_URL = "https://semgrep.dev/c/p/default"
 SEMGREP_TARGETS = ["app/src/main", "app/pom.xml", "app/Dockerfile", "compose.yaml", "infra/terraform"]
 ZAP_TARGET = "http://localhost:8080"
 APP_JAVA = "app/src/main/java/"
@@ -279,18 +279,10 @@ def fingerprint_text(*parts: object) -> str:
 # ---------------------------------------------------------------- semgrep
 
 def prepare_semgrep(ctx: dict) -> None:
-    path = cache_dir() / "semgrep" / "p-default.json"
-    if not path.is_file():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        print(f"  downloading {RULESET_URL} (rules only; no code is sent)", flush=True)
-        with urllib.request.urlopen(RULESET_URL, timeout=120) as response:
-            data = response.read()
-        json.loads(data)
-        path.write_bytes(data)
-    data = path.read_bytes()
+    path, digest, count = ruleset()
     ctx["ruleset"] = path
-    ctx["version"]["ruleset_sha256"] = hashlib.sha256(data).hexdigest()
-    ctx["version"]["ruleset_rules"] = len(json.loads(data)["rules"])
+    ctx["version"]["ruleset_sha256"] = digest
+    ctx["version"]["ruleset_rules"] = count
 
 
 SEMGREP_SEVERITY = {"ERROR": "high", "WARNING": "medium", "INFO": "low"}
@@ -659,10 +651,12 @@ def main() -> int:
             PREPARE[suite](ctx)
         result["scanner"] = {"version": scanner_version(suite, ctx), **ctx["version"]}
         result["head"] = scan_side(suite, head, ctx, out / "raw", args.cache, base)
+        result["stale_acceptances"] = apply_accepted(suite, result["head"]["findings"])
         if suite == "gitleaks":
             result["base"] = {"sha": base, "findings": [], "note": "gitleaks scans only the commits base..head"} if base else None
         elif base and any(is_blocking_class(f, policy) for f in result["head"]["findings"]):
             result["base"] = scan_side(suite, base, ctx, out / "raw-base", args.cache)
+            apply_accepted(suite, result["base"]["findings"])
         elif base:
             result["base"] = {"sha": base, "skipped": "the head has no finding of the blocking class", "findings": []}
     except (ScanError, subprocess.SubprocessError, OSError, ValueError, KeyError, json.JSONDecodeError) as e:
@@ -676,7 +670,10 @@ def main() -> int:
         print(f"{suite}: ERROR {result['error']}", file=sys.stderr)
         return 2
     n_head = len(result["head"]["findings"])
-    print(f"{suite}: {n_head} finding(s) at head {head[:12]}, {len(result['blocking'])} blocking ({policy}), {result['seconds']} s")
+    accepted = sum(1 for f in result["head"]["findings"] if f.get("accepted"))
+    print(f"{suite}: {n_head} finding(s) at head {head[:12]} ({accepted} accepted), {len(result['blocking'])} blocking ({policy}), {result['seconds']} s")
+    for entry in result.get("stale_acceptances", []):
+        print(f"  STALE acceptance (matches nothing; remove it from ci/accepted-findings.yaml): {entry['fingerprint']}")
     for f in result["blocking"][:20]:
         print(f"  BLOCKS  [{f['severity']}] {f['title'][:160]}")
     return 1 if result["blocking"] else 0

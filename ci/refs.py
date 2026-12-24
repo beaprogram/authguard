@@ -7,9 +7,9 @@ and appends them to $GITHUB_OUTPUT when set.
 
   pull_request          head = the merge commit GitHub checked out, base = its first parent (the target branch)
   push                  head = the pushed commit, base = the previous tip (none for a new branch)
+  schedule, dispatch    head = the checked-out commit (main), no base: a full scan where every open High blocks
   FLAW_ID set           head = pr/<id>, base = pr/<id>-base, built here from benchmark/flaws/ patches
                         (benchmark/flaws.py build-one, on the checked-out commit); used by flaw-gate.yml
-  anything else         head = the checked-out commit, no base
 """
 
 from __future__ import annotations

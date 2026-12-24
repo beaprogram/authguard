@@ -27,6 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "benchmark"))
 
+ACCEPTED_FILE = ROOT / "ci" / "accepted-findings.yaml"
+
 SUITES = ["tests", "authguard", "semgrep", "trivy", "gitleaks", "checkov", "zap"]
 POLICY = {"tests": "any", "authguard": "any", "semgrep": "new-high", "trivy": "new-high",
           "gitleaks": "new-high", "checkov": "new-high", "zap": "new-high"}
@@ -60,7 +62,36 @@ def finding(suite: str, tool: str, rule: str, severity: str, title: str, fp: str
 
 
 def is_blocking_class(f: dict, policy: str) -> bool:
+    if f.get("accepted"):
+        return False
     return policy == "any" or f["severity"] in BLOCKING_SEVERITIES
+
+
+def accepted_entries() -> list[dict]:
+    """Reviewed false positives and accepted risks (ci/accepted-findings.yaml), each with a reason (D20)."""
+    import yaml  # only the scan needs it
+
+    if not ACCEPTED_FILE.is_file():
+        return []
+    entries = yaml.safe_load(ACCEPTED_FILE.read_text(encoding="utf-8")).get("accepted") or []
+    for e in entries:
+        missing = [k for k in ("suite", "fingerprint", "kind", "reason", "reviewed") if not e.get(k)]
+        if missing or e["kind"] not in ("false-positive", "accepted-risk"):
+            raise ValueError(f"ci/accepted-findings.yaml: entry {e.get('fingerprint')!r} needs suite, fingerprint, "
+                             f"kind (false-positive or accepted-risk), reason, reviewed; missing or invalid: {missing or ['kind']}")
+    return entries
+
+
+def apply_accepted(suite: str, findings: list[dict]) -> list[dict]:
+    """Mark findings listed in ci/accepted-findings.yaml (they stay visible, never block); return stale entries."""
+    entries = [e for e in accepted_entries() if e["suite"] == suite]
+    used = set()
+    for f in findings:
+        for i, e in enumerate(entries):
+            if f["fingerprint"] == e["fingerprint"]:
+                f["accepted"] = {"kind": e["kind"], "reason": e["reason"], "reviewed": str(e["reviewed"])}
+                used.add(i)
+    return [e for i, e in enumerate(entries) if i not in used]
 
 
 def new_blocking(result: dict) -> list[dict]:

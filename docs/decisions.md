@@ -41,7 +41,7 @@ Short architecture decision records. Newest at the bottom. Each entry says what 
 | OWASP ZAP | `zaproxy/zap-stable` | 2.17.1 | `sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c` |
 | actionlint (added 2026-12-24, D19) | `rhysd/actionlint` | 1.7.12 | `sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667` |
 | PostgreSQL | `postgres` | 18.7-alpine | `sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5` |
-| JRE (app image) | `eclipse-temurin` | 25-jre-noble | `sha256:4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e` |
+| JRE (app image) | `eclipse-temurin` | 25-jre-noble | `sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb` |
 
 Digests were read from the Docker Hub API on 2026-12-17. Gitleaks v8.30.1 is the latest upstream release (2026-03-21), confirmed against the GitHub releases API.
 
@@ -154,7 +154,7 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 
 **Exploit tests.** Each flaw has one test in `app/src/test/java/dev/authguard/ledger/exploits/`. Runtime flaws are exercised through the HTTP API in `PlantedFlawExploitIT` (Testcontainers PostgreSQL). Flaws in the dependency set, config, Dockerfile and Terraform are checked statically in `PlantedFlawStaticCheckTest`, because they have no endpoint to exploit on localhost. A test must **pass** on `main` and **fail with an assertion** on `vulnerable`; an error (for example the context failing to start) does not count. `make exploits` runs both branches in separate git worktrees under `$AUTHGUARD_CACHE/worktrees` and writes `benchmark/results/exploit-verification.md` and `.json` from the surefire and failsafe XML reports.
 
-**Secret flaws.** VULN-05 (HS256 signing secret) and VULN-10 (AWS key pair) are fake and listed with `planted_value` in the ground truth. VULN-10 uses `AKIAFAKEQ7RZ4M2XWT6N` rather than `AKIAFAKEFAKEFAKEFAKE` because Gitleaks' default AWS rule ignores the low-entropy form (D10); a planted secret that no default scanner can see would only measure the entropy filter. The VULN-05 exploit test reads the secret from the ground truth file instead of repeating it in test code.
+**Secret flaws.** VULN-05 (HS256 signing secret) and VULN-10 (AWS key pair) are fake and listed with `planted_value` in the ground truth. VULN-10 uses a random-looking fake key id (the value is in the ground truth) rather than `AKIAFAKEFAKEFAKEFAKE` because Gitleaks' default AWS rule ignores the low-entropy form (D10); a planted secret that no default scanner can see would only measure the entropy filter. The VULN-05 exploit test reads the secret from the ground truth file instead of repeating it in test code.
 
 ## D13. Planted flaws as patch files; the fake AWS key on a GitHub remote (decided 2026-12-22)
 
@@ -168,7 +168,7 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 
 **Changing a flaw.** Build the set, make a worktree of the branch, amend the flaw's commit there, then `flaws.py export --set <set> --from-ref <commit>`. When a change on `main` makes a patch stop applying, `make flaws` fails and names the patch; it is refreshed the same way.
 
-**Fake AWS key and GitHub push protection.** VULN-10's key (`AKIAFAKEQ7RZ4M2XWT6N`) now lives in `benchmark/flaws/vulnerable/VULN-10.patch` on `main`, so it travels with every push of `main`. When the GitHub remote is added and push protection blocks the first push, the user grants **one** bypass for this value with the reason "used in tests", and the bypass is recorded here (date and the alert it closed). The value is fake and listed in `benchmark/ground-truth.yaml`. Gitleaks on `main` ignores `benchmark/flaws/` by path (`.gitleaks.toml`, the same reasoning as for the ground truth file, D10); a planted secret in application code is still found on the built branch.
+**Fake AWS key and GitHub push protection.** VULN-10's fake key now lives in `benchmark/flaws/vulnerable/VULN-10.patch` on `main`, so it travels with every push of `main`. When the GitHub remote is added and push protection blocks the first push, the user grants **one** bypass for this value with the reason "used in tests", and the bypass is recorded here (date and the alert it closed). The value is fake and listed in `benchmark/ground-truth.yaml`. Gitleaks on `main` ignores `benchmark/flaws/` by path (`.gitleaks.toml`, the same reasoning as for the ground truth file, D10); a planted secret in application code is still found on the built branch.
 
 **Remote setup (Phase 6, 2026-12-24).** The key id and its fake secret (`fakeAuthGuardBenchmarkOnly...`) occur on `main` in `benchmark/flaws/vulnerable/VULN-10.patch` and `benchmark/ground-truth.yaml`, nowhere else. GitHub push protection is on by default for public repositories; for a private repository without GitHub Advanced Security it does not run. Procedure: the user creates the repository and pushes `main` only (never `vulnerable`, `holdout` or `pr/*`). If the push is blocked, the user opens the link GitHub prints for this one secret, chooses "It's used in tests", and pushes again. The outcome is recorded below.
 

@@ -2,8 +2,8 @@
 # Base images are pinned by digest; scripts/check-pins.sh keeps these in sync with images.env.
 # Works with both the classic builder and BuildKit (no BuildKit-only syntax).
 
-ARG JDK_IMAGE=eclipse-temurin:25-jdk-noble@sha256:0538ad255ad3893e3598b0b46f0314ae258481d483428c28f0ec3743602ac210
-ARG JRE_IMAGE=eclipse-temurin:25-jre-noble@sha256:4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e
+ARG JDK_IMAGE=eclipse-temurin:25-jdk-noble@sha256:4b8048a40721206a8880e8cd3a6a699fb3d94be4afb5c8ff587bbd8b303149a1
+ARG JRE_IMAGE=eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
 
 # ---- build stage: compile with the Maven wrapper, tests run in CI instead
 FROM ${JDK_IMAGE} AS build
@@ -22,6 +22,11 @@ RUN ./mvnw -B -ntp -pl app -am -DskipTests package \
 
 # ---- runtime stage: JRE only, no build tools, no shell scripts of ours
 FROM ${JRE_IMAGE}
+# Apply Ubuntu security updates that the base image does not have yet (CVE-2026-150246 in login and
+# passwd was fixed upstream before the image was rebuilt; decisions D20). The apt lists are removed.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
 # Dedicated unprivileged user (CWE-250). Fixed uid/gid so Kubernetes runAsNonRoot can verify it.
 RUN groupadd --system --gid 10001 ledger \
  && useradd --system --uid 10001 --gid ledger --no-create-home --shell /usr/sbin/nologin ledger

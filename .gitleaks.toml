@@ -18,3 +18,9 @@ paths = ['''(^|/)benchmark/ground-truth\.yaml$''']
 [[allowlists]]
 description = "benchmark/flaws/ holds the planted flaws as patch files, fake secrets included (decisions D13); findings on the built branches still count."
 paths = ['''(^|/)benchmark/flaws/''']
+
+[[allowlists]]
+description = "Until 2026-12-24 docs/decisions.md quoted VULN-10's fake key id; three past commits still hold it, so full-history scans would flag them (decisions D20). Both conditions must hold: only this exact fake value, only in this file."
+condition = "AND"
+paths = ['''(^|/)docs/decisions\.md$''']
+regexes = ['''AKIAFAKEQ7RZ4M2XWT6N''']

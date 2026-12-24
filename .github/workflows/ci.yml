@@ -12,6 +12,11 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
+  schedule:
+    # Weekly full scan of main without a base (decisions D20): every open High or Critical blocks,
+    # so a CVE published for an unchanged dependency turns this run red.
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
   workflow_call:
     inputs:
       flaw-id:
@@ -23,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ inputs.flaw-id || 'none' }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}-${{ inputs.flaw-id || 'none' }}
   cancel-in-progress: true
 
 jobs:
@@ -39,6 +44,11 @@ jobs:
           persist-credentials: false
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          cache-dependency-glob: |
+            ci/*.py
+            benchmark/*.py
+            threat-model/*.py
       - name: Lint workflows (pinned actionlint)
         run: make actionlint
       - name: Planted-flaw patches apply and ground truth matches

@@ -7,7 +7,7 @@ MVN := $(ENV) ./mvnw -B -ntp
 SEMGREP_APP := $(ENV) scripts/semgrep.sh scan --config authguard-rules/semgrep --metrics=off --error --quiet app/src/main
 
 .DEFAULT_GOAL := help
-.PHONY: help build test check-pins up down logs threat-model flaws flaws-check ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo bench ci flaw-gate actionlint clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model flaws flaws-check ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo bench ci main-scan flaw-gate actionlint clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -91,6 +91,12 @@ ci: ## Run every CI suite on the committed CI_HEAD (default HEAD) against CI_BAS
 	@for suite in tests authguard semgrep trivy gitleaks checkov zap; do \
 	  $(ENV) uv run --quiet ci/scan.py --suite $$suite --head $(CI_HEAD) --base $(CI_BASE) --out ci-out; \
 	done; $(ENV) uv run --quiet ci/gate.py --results ci-out --head $(CI_HEAD) --base $(CI_BASE)
+
+main-scan: ## Full scan of main without a base (as the weekly CI run), then benchmark/results/main-findings.* (D20)
+	@for suite in tests authguard semgrep trivy gitleaks checkov zap; do \
+	  $(ENV) uv run --quiet ci/scan.py --suite $$suite --head main --base "" --out ci-out-main; \
+	done; $(ENV) uv run --quiet ci/gate.py --results ci-out-main --head main; \
+	$(ENV) uv run --quiet ci/main_findings.py --results ci-out-main
 
 flaw-gate: ## One simulated pull request per planted flaw through every CI suite and the gate; write benchmark/results/flaw-gate.*
 	$(ENV) uv run --quiet ci/flaw_gate.py

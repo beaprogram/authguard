@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = []
+# dependencies = ["pyyaml==6.0.5", "certifi==2026.11.20"]
 # ///
 """Run every benchmarked tool on one built flaw branch and keep the raw output (decisions D18).
 
@@ -28,17 +28,16 @@ import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from download import RULESET_URL, ruleset
 from worktrees import ROOT, cache_dir, git, is_ancestor, logs_dir, prepare_worktree, resolve, same_tree
 
 FREEZE_TAG = "authguard-freeze"
 FROZEN = ("authguard-rules", "authguard-testgen")
 RAW = ROOT / "benchmark" / "results" / "raw"
-RULESET_URL = "https://semgrep.dev/c/p/default"
 SEMGREP_TARGETS = ["app/src/main", "app/pom.xml", "app/Dockerfile", "compose.yaml", "infra/terraform"]
 ZAP_TARGET = "http://localhost:8080"
 COMPOSE_PROJECT = "authguard-bench"
@@ -90,19 +89,6 @@ def run_authguard(work: Path, out: Path, logs: Path, tag: str) -> dict:
     shutil.copy(report, out / "authguard-authz.json") if report.is_file() else None
     missing = [n for n in ("authguard-archunit.json", "authguard-semgrep.json", "authguard-authz.json") if not (out / n).is_file() or not (out / n).stat().st_size]
     return {"timings_s": timings, "exits": exits, "missing_outputs": missing}
-
-
-def ruleset() -> tuple[Path, str, int]:
-    path = cache_dir() / "semgrep" / "p-default.json"
-    if not path.is_file():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        print(f"  downloading {RULESET_URL} (rules only; no code is sent)", flush=True)
-        with urllib.request.urlopen(RULESET_URL, timeout=120) as response:
-            data = response.read()
-        json.loads(data)
-        path.write_bytes(data)
-    data = path.read_bytes()
-    return path, hashlib.sha256(data).hexdigest(), len(json.loads(data)["rules"])
 
 
 def run_semgrep(work: Path, out: Path, logs: Path, tag: str) -> dict:
