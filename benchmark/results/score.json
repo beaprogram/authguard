@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-24T14:25:36+00:00",
-  "main_sha": "c458ea8cb02c0ef8b44db6aba7683329ac29c589",
+  "generated_at": "2026-12-24T16:52:47+00:00",
+  "main_sha": "e56c326ba19ddeebeb6733dfe82eeda6d7046a7e",
   "freeze_sha": "924a553c751b88d781954a04806df10ac5ee4904",
   "ruleset": {
     "source": "https://semgrep.dev/c/p/default",
-    "sha256": "4a43258cf315397d8c8b676f206573a6083b4e72ec6caa9f9195985bc6c6445f",
+    "sha256": "59a2dba8edf07958b8923ad4e4d7a5d7dd90063dcb709cd6717ab0f0592b996f",
     "rules": 1074
   },
   "zap_image": "zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
@@ -12,12 +12,12 @@
   "cwe_catalog": {
     "version": "CWE 5.1",
     "sha256": "e04ddb2205652ad60d85116333e20b88f136229b9207b34b6b43dcff15257a56",
-    "source": "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
+    "source": "https://cwe.mitre.org/data/xml/cwec_v5.1.xml.zip"
   },
   "sets": {
     "vulnerable": {
       "branch": "vulnerable",
-      "sha": "e77fe2b8bfa2df3af3a08d53b530f7f4281b2a4a",
+      "sha": "71770ffaad061f651c70435a8a527759ca7d6034",
       "flaws": 19,
       "access_control_flaws": 10,
       "strict": {
@@ -74,7 +74,7 @@
               "AG-SEM-03 JwtConfig.java:44"
             ],
             "findings": 33,
-            "runtime_s": 15.6
+            "runtime_s": 16.7
           },
           {
             "tool": "AuthGuard",
@@ -132,7 +132,7 @@
               "coverage GET /api/transactions/all"
             ],
             "findings": 41,
-            "runtime_s": 15.6
+            "runtime_s": 16.7
           },
           {
             "tool": "Semgrep p/default",
@@ -182,7 +182,7 @@
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) POST /api/accounts/{id}/transactions"
             ],
             "findings": 9,
-            "runtime_s": 71.2
+            "runtime_s": 68.0
           },
           {
             "tool": "ArchUnit rules",
@@ -241,7 +241,7 @@
               "AG-SEM-03 JwtConfig.java:44"
             ],
             "findings": 6,
-            "runtime_s": 1.5
+            "runtime_s": 2.4
           },
           {
             "tool": "Generated checks: proven access",
@@ -270,7 +270,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 12,
-            "runtime_s": 9.1
+            "runtime_s": 9.3
           },
           {
             "tool": "Generated checks: policy-drift flag",
@@ -291,7 +291,7 @@
               "coverage GET /api/transactions/all"
             ],
             "findings": 8,
-            "runtime_s": 9.1
+            "runtime_s": 9.3
           }
         ],
         "per_flaw": [
@@ -555,7 +555,7 @@
               "AuthGuard, generated checks with proven access only": [],
               "AuthGuard": [],
               "Semgrep p/default": [
-                "missing-user-entrypoint Dockerfile:28"
+                "missing-user-entrypoint Dockerfile:33"
               ],
               "ZAP baseline + API": [],
               "ArchUnit rules": [],
@@ -830,7 +830,7 @@
               "AG-ARCH-05 TransactionService.listAll"
             ],
             "findings": 33,
-            "runtime_s": 15.6
+            "runtime_s": 16.7
           },
           {
             "tool": "AuthGuard",
@@ -886,7 +886,7 @@
               "coverage GET /api/transactions/all"
             ],
             "findings": 41,
-            "runtime_s": 15.6
+            "runtime_s": 16.7
           },
           {
             "tool": "Semgrep p/default",
@@ -936,7 +936,7 @@
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) POST /api/accounts/{id}/transactions"
             ],
             "findings": 9,
-            "runtime_s": 71.2
+            "runtime_s": 68.0
           },
           {
             "tool": "ArchUnit rules",
@@ -995,7 +995,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 6,
-            "runtime_s": 1.5
+            "runtime_s": 2.4
           },
           {
             "tool": "Generated checks: proven access",
@@ -1024,7 +1024,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 12,
-            "runtime_s": 9.1
+            "runtime_s": 9.3
           },
           {
             "tool": "Generated checks: policy-drift flag",
@@ -1045,7 +1045,7 @@
               "coverage GET /api/transactions/all"
             ],
             "findings": 8,
-            "runtime_s": 9.1
+            "runtime_s": 9.3
           }
         ],
         "accepted_locations": {
@@ -1289,7 +1289,7 @@
     },
     "holdout": {
       "branch": "holdout",
-      "sha": "003a5fc0699e8750c4b341c10dd3c6c460d47e54",
+      "sha": "f63e2ed9cf6a88e1e69cf5d28d84b1cab825e226",
       "flaws": 5,
       "access_control_flaws": 5,
       "strict": {
@@ -1320,7 +1320,7 @@
               "AG-ARCH-06 AdminController.changeRole"
             ],
             "findings": 7,
-            "runtime_s": 15.9
+            "runtime_s": 15.7
           },
           {
             "tool": "AuthGuard",
@@ -1352,7 +1352,7 @@
               "coverage PUT /api/admin/users/{id}/role"
             ],
             "findings": 13,
-            "runtime_s": 15.9
+            "runtime_s": 15.7
           },
           {
             "tool": "Semgrep p/default",
@@ -1392,10 +1392,10 @@
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}",
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions",
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions/{transactionId}",
-              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/me"
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) PATCH /api/me"
             ],
             "findings": 8,
-            "runtime_s": 56.2
+            "runtime_s": 59.4
           },
           {
             "tool": "ArchUnit rules",
@@ -1419,7 +1419,7 @@
               "AG-ARCH-06 AdminController.changeRole"
             ],
             "findings": 5,
-            "runtime_s": 5.2
+            "runtime_s": 5.0
           },
           {
             "tool": "AuthGuard Semgrep rules",
@@ -1432,7 +1432,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 0,
-            "runtime_s": 1.6
+            "runtime_s": 1.8
           },
           {
             "tool": "Generated checks: proven access",
@@ -1451,7 +1451,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 2,
-            "runtime_s": 9.1
+            "runtime_s": 8.9
           },
           {
             "tool": "Generated checks: policy-drift flag",
@@ -1470,7 +1470,7 @@
               "coverage PUT /api/admin/users/{id}/role"
             ],
             "findings": 6,
-            "runtime_s": 9.1
+            "runtime_s": 8.9
           }
         ],
         "per_flaw": [
@@ -1641,7 +1641,7 @@
               "AG-ARCH-06 AdminController.changeRole"
             ],
             "findings": 7,
-            "runtime_s": 15.9
+            "runtime_s": 15.7
           },
           {
             "tool": "AuthGuard",
@@ -1672,7 +1672,7 @@
               "coverage PUT /api/admin/users/{id}/role"
             ],
             "findings": 13,
-            "runtime_s": 15.9
+            "runtime_s": 15.7
           },
           {
             "tool": "Semgrep p/default",
@@ -1712,10 +1712,10 @@
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}",
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions",
               "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions/{transactionId}",
-              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/me"
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) PATCH /api/me"
             ],
             "findings": 8,
-            "runtime_s": 56.2
+            "runtime_s": 59.4
           },
           {
             "tool": "ArchUnit rules",
@@ -1738,7 +1738,7 @@
               "AG-ARCH-06 AdminController.changeRole"
             ],
             "findings": 5,
-            "runtime_s": 5.2
+            "runtime_s": 5.0
           },
           {
             "tool": "AuthGuard Semgrep rules",
@@ -1751,7 +1751,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 0,
-            "runtime_s": 1.6
+            "runtime_s": 1.8
           },
           {
             "tool": "Generated checks: proven access",
@@ -1770,7 +1770,7 @@
             "false_positives": 0,
             "false_positive_findings": [],
             "findings": 2,
-            "runtime_s": 9.1
+            "runtime_s": 8.9
           },
           {
             "tool": "Generated checks: policy-drift flag",
@@ -1789,7 +1789,7 @@
               "coverage PUT /api/admin/users/{id}/role"
             ],
             "findings": 6,
-            "runtime_s": 9.1
+            "runtime_s": 8.9
           }
         ],
         "accepted_locations": {

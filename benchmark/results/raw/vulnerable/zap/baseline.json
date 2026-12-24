@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.1",
-	"@generated": "Thu, 24 Dec 2026 14:23:28",
-	"created": "2026-12-24T14:23:28.051062810Z",
+	"@generated": "Thu, 24 Dec 2026 16:50:27",
+	"created": "2026-12-24T16:50:27.699092090Z",
 	"insights":[
 		{
 			"level": "Info",
@@ -47,7 +47,7 @@
 					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
 					"instances":[ 
 						{
-							"id": "2",
+							"id": "3",
 							"uri": "http://localhost:8080",
 							"nodeName": "http:\/\/localhost:8080",
 							"method": "GET",

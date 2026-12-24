@@ -16,7 +16,11 @@ Every number reported anywhere in this repo is produced here by a script.
 | `score.py` | Scores every tool against the ground truth with the D17 rule; writes `results/score.md` and `.json` |
 | `zap/` | Bench Compose override and the OpenAPI-from-source generator for the ZAP API scan (also used by CI, which reads each handler's source location from it) |
 | `worktrees.py` | Shared helpers: git calls and detached worktrees under `$AUTHGUARD_CACHE/worktrees` |
-| `results/` | Script output only: `exploit-verification.*` from `make exploits`, `rules-verification.*` and `rules-<ref>-*.json` from `make rules-verify`, `authz-verification.*` and `authz-<ref>.json` from `make authz-verify`, `score.*` and `raw/` from `make bench`, `flaw-gate.*` from `make flaw-gate` |
+| `cwe.py` | CWE 5.1 catalog (pinned archive, SHA-256 checked) and the related-CWE test of the D17 rule |
+| `download.py` | Shared downloads (TLS via certifi): the Semgrep `p/default` ruleset, cached as JSON with a SHA-256 of its rules (D20) |
+| `fp-triage.yaml` | Every strict false positive of AuthGuard, Semgrep and ZAP: category, whether it is safe to ignore, why (D20) |
+| `report.py` | Writes the README results, planted-flaw and missed-flaw blocks, `docs/false-positives.md` and `docs/writeup.md` from `results/`; `--check` fails if any is stale (D20) |
+| `results/` | Script output only: `exploit-verification.*` from `make exploits`, `rules-verification.*` and `rules-<ref>-*.json` from `make rules-verify`, `authz-verification.*` and `authz-<ref>.json` from `make authz-verify`, `score.*` and `raw/` from `make bench`, `flaw-gate.*` from `make flaw-gate`, `main-findings.*` from `make main-scan`, `pipeline-time.*` from `ci/pipeline_time.py` |
 
 ```sh
 make flaws          # rebuild the vulnerable and holdout branches from the patches

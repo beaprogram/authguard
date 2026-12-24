@@ -1,14 +1,14 @@
 {
   "branch": "vulnerable",
-  "sha": "e77fe2b8bfa2df3af3a08d53b530f7f4281b2a4a",
-  "main_sha": "c458ea8cb02c0ef8b44db6aba7683329ac29c589",
+  "sha": "71770ffaad061f651c70435a8a527759ca7d6034",
+  "main_sha": "e56c326ba19ddeebeb6733dfe82eeda6d7046a7e",
   "freeze_tag": "924a553c751b88d781954a04806df10ac5ee4904",
   "tools": {
     "authguard": {
       "timings_s": {
         "archunit": 5.0,
-        "semgrep_rules": 1.5,
-        "authz": 9.1
+        "semgrep_rules": 2.4,
+        "authz": 9.3
       },
       "exits": {
         "archunit": 0,
@@ -16,7 +16,7 @@
         "authz": 0
       },
       "missing_outputs": [],
-      "finished_at": "2026-12-24T14:22:50+00:00"
+      "finished_at": "2026-12-24T16:48:21+00:00"
     },
     "semgrep": {
       "timings_s": {
@@ -27,16 +27,16 @@
       },
       "ruleset": {
         "source": "https://semgrep.dev/c/p/default",
-        "sha256": "4a43258cf315397d8c8b676f206573a6083b4e72ec6caa9f9195985bc6c6445f",
+        "sha256": "59a2dba8edf07958b8923ad4e4d7a5d7dd90063dcb709cd6717ab0f0592b996f",
         "rules": 1074
       },
-      "finished_at": "2026-12-24T14:22:52+00:00"
+      "finished_at": "2026-12-24T16:48:23+00:00"
     },
     "zap": {
       "timings_s": {
-        "stack_build_and_start": 3.0,
-        "baseline": 33.6,
-        "api": 37.6
+        "stack_build_and_start": 92.2,
+        "baseline": 33.4,
+        "api": 34.6
       },
       "exits": {
         "stack_up": 0,
@@ -46,7 +46,7 @@
       "image": "zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
       "authenticated_as": "alice (USER)",
       "missing_outputs": [],
-      "finished_at": "2026-12-24T14:24:12+00:00"
+      "finished_at": "2026-12-24T16:51:09+00:00"
     }
   }
 }

@@ -9,7 +9,7 @@ Usage (from the repo root, after a run of ci.yml has finished on GitHub):
 
 Reads the run and its jobs from the GitHub API and the gate's own measurement (gate.json in the
 run's `gate-run` artifact: run start to gate decision). Writes benchmark/results/pipeline-time.md and
-.json, and the pipeline time line in README.md.
+.json; benchmark/report.py puts the number into the README and the write-up.
 """
 
 from __future__ import annotations
@@ -24,8 +24,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "benchmark" / "results"
-README = ROOT / "README.md"
-README_PREFIX = "Pipeline time on GitHub (run start to gate decision):"
 
 
 def gh(*args: str) -> str:
@@ -69,14 +67,7 @@ def main() -> int:
              f"- Gate verdict: {gate['verdict']}", "", "| Job | Conclusion | Duration |", "|---|---|---|"]
     lines += [f"| {r['job']} | {r['conclusion']} | {duration(r['seconds'])} |" for r in rows]
     (RESULTS / "pipeline-time.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    text = README.read_text(encoding="utf-8").splitlines()
-    new_line = (f"{README_PREFIX} {duration(gate.get('pipeline_seconds'))}, measured on run {run['id']} "
-                "([benchmark/results/pipeline-time.md](benchmark/results/pipeline-time.md)).")
-    hits = [i for i, line in enumerate(text) if line.startswith(README_PREFIX)]
-    if len(hits) != 1:
-        raise SystemExit("README.md must contain exactly one pipeline time line")
-    text[hits[0]] = new_line
-    README.write_text("\n".join(text) + "\n", encoding="utf-8")
+    new_line = f"Pipeline time: {duration(gate.get('pipeline_seconds'))} (run {run['id']}); README and write-up: uv run benchmark/report.py"
     print(new_line)
     return 0
 

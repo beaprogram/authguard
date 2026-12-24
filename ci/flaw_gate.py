@@ -194,7 +194,7 @@ def write_markdown(report: dict) -> None:
     for b in report["control"]["blocking"]:
         lines.append(f"- blocks: [{b['suite']}] {b['title'][:200]}")
     lines += ["", "High or Critical findings already on main. They do not block pull requests (they are in the base), "
-              "and are reviewed in Phase 7:", ""]
+              "and are triaged on main in benchmark/results/main-findings.md (decisions D20):", ""]
     any_high = False
     for suite, fs in report["control"]["high_on_main"].items():
         for x in fs:

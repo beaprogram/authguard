@@ -7,7 +7,7 @@ MVN := $(ENV) ./mvnw -B -ntp
 SEMGREP_APP := $(ENV) scripts/semgrep.sh scan --config authguard-rules/semgrep --metrics=off --error --quiet app/src/main
 
 .DEFAULT_GOAL := help
-.PHONY: help build test check-pins up down logs threat-model flaws flaws-check ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo bench ci main-scan flaw-gate actionlint clean env colima-start colima-stop colima-status
+.PHONY: help build test check-pins up down logs threat-model flaws flaws-check ground-truth exploits rules rules-test rules-verify authz authz-verify iac-validate demo report bench ci main-scan flaw-gate actionlint clean env colima-start colima-stop colima-status
 
 help: ## List targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -15,11 +15,12 @@ help: ## List targets
 build: ## Compile all modules without running tests
 	$(MVN) -DskipTests package
 
-test: check-pins rules-test ## Pins, threat model, ground truth, Semgrep rule tests, all module tests (incl. ArchUnit rules), Semgrep rules on app code
+test: check-pins rules-test ## Pins, threat model, ground truth, Semgrep rule tests, all module tests (incl. ArchUnit rules), Semgrep rules on app code, generated docs up to date
 	$(ENV) uv run --quiet threat-model/generate.py --check
 	$(ENV) uv run --quiet benchmark/ground_truth.py
 	$(MVN) verify
 	$(SEMGREP_APP)
+	$(ENV) uv run --quiet benchmark/report.py --check
 
 flaws: ## Rebuild the local vulnerable and holdout branches from main + benchmark/flaws/*/ patches (never pushed)
 	$(ENV) uv run --quiet benchmark/flaws.py build --set vulnerable
@@ -77,8 +78,20 @@ iac-validate: ## terraform fmt/init/validate on infra/terraform (never plans or 
 	  && terraform init -backend=false -input=false -no-color >/dev/null \
 	  && terraform validate -no-color
 
-demo: ## Reproduce the results table from a fresh clone (Phase 7)
-	@echo "make demo is not implemented yet (planned for Phase 7)." >&2; exit 1
+demo: ## Fresh clone: rerun the benchmark and the scan of main, then check the README results and docs reproduce (FULL=1 adds flaw-gate)
+	$(MAKE) bench
+	$(MAKE) main-scan
+	@if [ -n "$(FULL)" ]; then $(MAKE) flaw-gate; fi
+	$(ENV) uv run --quiet benchmark/report.py
+	@git --no-pager diff --stat -- docs/false-positives.md; \
+	  git diff --quiet -- docs/false-positives.md \
+	  || echo "demo: note: docs/false-positives.md lists single findings; ZAP may report an alert on a URL under another HTTP method than last time (D20). Not part of the check."
+	@git diff --exit-code -- README.md docs/writeup.md \
+	  || { echo "demo: FAILED, the README results or the write-up differ from the committed version (results not reproduced, or local edits)" >&2; exit 1; }
+	@echo "demo: OK, the README results tables and the write-up were reproduced from this checkout"
+
+report: ## Regenerate the README results blocks, docs/false-positives.md and docs/writeup.md from benchmark/results/
+	$(ENV) uv run --quiet benchmark/report.py
 
 bench: flaws ## Build the flaw branches, run AuthGuard, Semgrep p/default and ZAP on vulnerable and holdout, score them (D17, D18)
 	$(ENV) uv run --quiet benchmark/run_tools.py --branch vulnerable

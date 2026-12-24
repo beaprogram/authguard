@@ -18,6 +18,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AccountController.java",
+          "line": 44
         }
       },
       "post": {
@@ -27,6 +31,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AccountController.java",
+          "line": 50
         },
         "requestBody": {
           "required": true,
@@ -70,6 +78,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AccountController.java",
+          "line": 57
         }
       }
     },
@@ -91,6 +103,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AccountController.java",
+          "line": 75
         }
       }
     },
@@ -130,6 +146,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AccountController.java",
+          "line": 63
         }
       },
       "post": {
@@ -149,6 +169,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AccountController.java",
+          "line": 81
         },
         "requestBody": {
           "required": true,
@@ -192,6 +216,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AdminController.java",
+          "line": 46
         }
       }
     },
@@ -203,6 +231,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AdminController.java",
+          "line": 33
         }
       }
     },
@@ -224,6 +256,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/AdminController.java",
+          "line": 39
         },
         "requestBody": {
           "required": true,
@@ -257,6 +293,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/UserExportController.java",
+          "line": 21
         }
       }
     },
@@ -268,6 +308,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/MeController.java",
+          "line": 26
         }
       },
       "patch": {
@@ -277,6 +321,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/MeController.java",
+          "line": 32
         },
         "requestBody": {
           "required": true,
@@ -342,6 +390,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/TransactionController.java",
+          "line": 37
         }
       }
     },
@@ -372,6 +424,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/TransactionController.java",
+          "line": 48
         }
       }
     },
@@ -393,6 +449,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/TransactionController.java",
+          "line": 60
         }
       }
     },
@@ -404,6 +464,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/TransactionController.java",
+          "line": 67
         },
         "requestBody": {
           "required": true,
@@ -456,6 +520,10 @@
             "description": "response"
           }
         },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/api/UserController.java",
+          "line": 27
+        },
         "requestBody": {
           "required": true,
           "content": {
@@ -484,6 +552,10 @@
           "default": {
             "description": "response"
           }
+        },
+        "x-authguard-source": {
+          "file": "dev/authguard/ledger/devauth/DevAuthController.java",
+          "line": 42
         },
         "requestBody": {
           "required": true,

@@ -1,0 +1,57 @@
+{
+  "run_id": 51626868237,
+  "url": "https://github.com/beaprogram/authguard/actions/runs/51626868237",
+  "event": "push",
+  "head_sha": "e56c326ba19ddeebeb6733dfe82eeda6d7046a7e",
+  "conclusion": "success",
+  "run_started_at": "2026-12-24T16:40:28Z",
+  "pipeline_seconds_to_gate": 191.7,
+  "gate_verdict": "passed",
+  "jobs": [
+    {
+      "job": "repo checks",
+      "conclusion": "success",
+      "seconds": 10.0
+    },
+    {
+      "job": "authguard",
+      "conclusion": "success",
+      "seconds": 75.0
+    },
+    {
+      "job": "semgrep",
+      "conclusion": "success",
+      "seconds": 42.0
+    },
+    {
+      "job": "tests",
+      "conclusion": "success",
+      "seconds": 67.0
+    },
+    {
+      "job": "trivy",
+      "conclusion": "success",
+      "seconds": 130.0
+    },
+    {
+      "job": "checkov",
+      "conclusion": "success",
+      "seconds": 36.0
+    },
+    {
+      "job": "gitleaks",
+      "conclusion": "success",
+      "seconds": 18.0
+    },
+    {
+      "job": "zap",
+      "conclusion": "success",
+      "seconds": 176.0
+    },
+    {
+      "job": "gate",
+      "conclusion": "success",
+      "seconds": 14.0
+    }
+  ]
+}
