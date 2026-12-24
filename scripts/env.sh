@@ -13,11 +13,14 @@ export AUTHGUARD_COLIMA_PROFILE="authguard"
 
 if [ -d "$AUTHGUARD_SSD" ]; then
     export AUTHGUARD_STORAGE="ssd"
-    export AUTHGUARD_CACHE="$AUTHGUARD_SSD/.cache/authguard"
+    # The cache root is shared with the Colima VM (D5). AUTHGUARD_CACHE may be preset to a folder inside
+    # it, for example to test a fresh clone with empty caches (D20); it defaults to the root.
+    export AUTHGUARD_CACHE_ROOT="$AUTHGUARD_SSD/.cache/authguard"
+    export AUTHGUARD_CACHE="${AUTHGUARD_CACHE:-$AUTHGUARD_CACHE_ROOT}"
     # Colima VM disk, Lima state and Docker images (inside the VM disk).
     export COLIMA_HOME="$AUTHGUARD_SSD/.colima"
     # Colima's download cache (VM base images). Defaults to ~/Library/Caches/colima otherwise.
-    export COLIMA_CACHE_HOME="$AUTHGUARD_CACHE/colima"
+    export COLIMA_CACHE_HOME="$AUTHGUARD_CACHE_ROOT/colima"
     # Maven wrapper distribution (MAVEN_USER_HOME/wrapper).
     export MAVEN_USER_HOME="$AUTHGUARD_SSD/.m2"
     # Maven local repository. MAVEN_ARGS is read by the mvn launcher (Maven 3.9+), so this
@@ -31,7 +34,8 @@ if [ -d "$AUTHGUARD_SSD" ]; then
 else
     # No SSD: leave Maven and Colima at their defaults (~/.m2, ~/.colima).
     export AUTHGUARD_STORAGE="default"
-    export AUTHGUARD_CACHE="$AUTHGUARD_ROOT/.cache"
+    export AUTHGUARD_CACHE_ROOT="$AUTHGUARD_ROOT/.cache"
+    export AUTHGUARD_CACHE="${AUTHGUARD_CACHE:-$AUTHGUARD_CACHE_ROOT}"
 fi
 
 # Testcontainers does not follow Docker CLI contexts, so hand it the active context's socket.

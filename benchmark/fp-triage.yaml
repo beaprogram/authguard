@@ -1,0 +1,93 @@
+# Triage of every benchmark false positive (decisions D17: a finding with no counted match), used by
+# benchmark/report.py to write docs/false-positives.md. Each entry matches findings by tool and a
+# regular expression on the finding label in benchmark/results/score.json (no line numbers in the
+# patterns). report.py fails if a false positive matches no entry, or an entry matches nothing.
+#
+# category
+#   second-location  a real planted flaw, reported at another place its patch touches; the strict
+#                    rule counts it as a false positive, the sensitivity table counts it as a catch
+#   cwe-mismatch     a true signal of a planted flaw's change, at its location, whose CWE is not
+#                    related to the flaw's (D17); not counted
+#   real-low         a real but low-risk issue that is not a planted flaw; left open, with the reason
+#   false-positive   not a problem; the reason says why it is safe to ignore
+# safe_to_ignore      whether a developer could close it without a code change
+
+entries:
+  - tool: AuthGuard
+    match: '^AG-ARCH-02 AccountController\.(<init>|transactionRepository)$'
+    category: second-location
+    flaws: [VULN-03]
+    safe_to_ignore: false
+    reason: "VULN-03 makes AccountController call TransactionRepository directly. ArchUnit reports the injected constructor parameter and field; the ground truth locates the flaw in the handler method."
+  - tool: AuthGuard
+    match: '^(AG-ARCH-04 JwtConfig\.jwtDecoder|AG-SEM-03 JwtConfig\.java:\d+)$'
+    category: second-location
+    flaws: [VULN-05]
+    safe_to_ignore: false
+    reason: "VULN-05 adds a hard-coded HS256 secret. The ground truth locates it at the constant; these findings point at jwtDecoder, which uses it."
+  - tool: AuthGuard
+    match: '^AG-ARCH-05 UserService\.exportAll$'
+    category: second-location
+    flaws: [VULN-02]
+    safe_to_ignore: false
+    reason: "VULN-02 removes the admin check on the user export. The service method that reads every user without an ownership or admin guard is the second place the patch touches."
+  - tool: AuthGuard
+    match: '^AG-ARCH-05 UserService\.rename$'
+    category: second-location
+    flaws: [VULN-17]
+    safe_to_ignore: false
+    reason: "VULN-17 lets any user rename any user. The service method renames without OwnershipGuard; the ground truth locates the flaw in the controller."
+  - tool: AuthGuard
+    match: '^AG-ARCH-06 MeController\.update$'
+    category: second-location
+    flaws: [VULN-06]
+    safe_to_ignore: false
+    reason: "VULN-06 (mass assignment of the role) binds the request in MeController.update; the ground truth locates it in UserService.updateProfile."
+  - tool: AuthGuard
+    match: '^AG-ARCH-05 UserService\.changeRole$'
+    category: second-location
+    flaws: [H-04]
+    safe_to_ignore: false
+    reason: "H-04 removes the service-level admin check, which is exactly this finding; the ground truth locates the flaw at the PATCH handler."
+  - tool: AuthGuard
+    match: '^AG-ARCH-05 TransactionService\.listAll$'
+    category: cwe-mismatch
+    flaws: [VULN-07]
+    safe_to_ignore: false
+    reason: "VULN-07 replaces the admin check on 'all transactions' with a client-supplied role header; the service method then reads all data without a guard. True signal, but AG-ARCH-05's CWE-639 is not related to the flaw's CWE-807."
+  - tool: AuthGuard
+    match: '^coverage GET /api/transactions/all$'
+    category: cwe-mismatch
+    flaws: [VULN-07]
+    safe_to_ignore: false
+    reason: "The generated checks flag the endpoint VULN-07 changes; their CWE-285 is not related to CWE-807. Policy drift, no proof of access."
+  - tool: AuthGuard
+    match: '^AG-ARCH-06 AdminController\.changeRole$'
+    category: cwe-mismatch
+    flaws: [H-04]
+    safe_to_ignore: false
+    reason: "At H-04's own location; the rule's CWE is not related to H-04's CWE-862/CWE-863 under D17, so it is shown as location only."
+  - tool: AuthGuard
+    match: '^coverage PUT /api/admin/users/\{id\}/role$'
+    category: second-location
+    flaws: [H-04]
+    safe_to_ignore: false
+    reason: "H-04 adds the PUT endpoint that is protected, next to the unprotected PATCH; the generated checks flag the new endpoint as missing from the policy (policy drift)."
+  - tool: Semgrep p/default
+    match: '^detected-bcrypt-hash R__dev_seed\.sql:\d+$'
+    category: false-positive
+    flaws: []
+    safe_to_ignore: true
+    reason: "BCrypt hashes of the documented demo passwords in the dev-profile seed (decisions D10). Also on main; accepted in ci/accepted-findings.yaml."
+  - tool: ZAP baseline + API
+    match: '^Cross-Origin-Resource-Policy Header Missing or Invalid \(Low\) '
+    category: false-positive
+    flaws: []
+    safe_to_ignore: true
+    reason: "CORP stops other sites from embedding a resource with the user's ambient credentials. The API authenticates with a bearer token in the Authorization header and sets no cookies, so a cross-origin page cannot obtain an authenticated response. Low; also on main."
+  - tool: ZAP baseline + API
+    match: '^A Server Error response code was returned by the server \(Low\) '
+    category: real-low
+    flaws: []
+    safe_to_ignore: false
+    reason: "ZAP's API scan sends a query parameter with an empty name (?page=1&=); the endpoint answers 500 instead of 400. No internals leak: error responses on main carry no exception details (VULN-14's exploit test passes on main), but the status is wrong. Low; also on main; left open in Phase 7 so main's behaviour, and with it the benchmark, stays as verified in Phase 5."

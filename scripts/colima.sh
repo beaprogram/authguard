@@ -24,14 +24,14 @@ run() {
 
 case "${1:-}" in
     start)
-        mkdir -p "$COLIMA_HOME" "$COLIMA_CACHE_HOME" "$AUTHGUARD_CACHE"
+        mkdir -p "$COLIMA_HOME" "$COLIMA_CACHE_HOME" "$AUTHGUARD_CACHE_ROOT"
         # Mounts: the repo (Compose bind mounts, ZAP reports) and the cache root
         # (scanner caches). Colima mounts only $HOME by default, which holds neither.
         run colima start --profile "$PROFILE" \
             --cpus 4 --memory 8 --disk 60 \
             --vm-type vz --mount-type virtiofs \
             --mount "$REPO_DIR:w" \
-            --mount "$AUTHGUARD_CACHE:w" \
+            --mount "$AUTHGUARD_CACHE_ROOT:w" \
             --activate
         ;;
     stop)

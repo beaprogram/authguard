@@ -172,7 +172,7 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 
 **Remote setup (Phase 6, 2026-12-24).** The key id and its fake secret (`fakeAuthGuardBenchmarkOnly...`) occur on `main` in `benchmark/flaws/vulnerable/VULN-10.patch` and `benchmark/ground-truth.yaml`, nowhere else. GitHub push protection is on by default for public repositories; for a private repository without GitHub Advanced Security it does not run. Procedure: the user creates the repository and pushes `main` only (never `vulnerable`, `holdout` or `pr/*`). If the push is blocked, the user opens the link GitHub prints for this one secret, chooses "It's used in tests", and pushes again. The outcome is recorded below.
 
-*Outcome:* TBD (the remote does not exist yet).
+*Outcome (2026-12-24):* the user created the public repository `beaprogram/authguard` with `gh` and pushed `main`. The push was **not** blocked, although the fake key pair is in `VULN-10.patch` and `ground-truth.yaml` on `main`. The repository settings (GitHub API) show secret scanning and push protection enabled; the secret-scanning alerts API listed no alert after the push, and none again at the end of Phase 7 (checked with `gh api repos/beaprogram/authguard/secret-scanning/alerts`). No bypass was needed, so none was granted. Likely reason: GitHub's AWS detection checks key pairs more strictly than Gitleaks' pattern rule; it was not investigated further. Gitleaks in CI still finds the key on the built flaw branch (`make flaw-gate`, VULN-10).
 
 **Reports.** Every results commit moves `main`; the built branches simply follow on the next build. Reports record the commits they tested.
 
