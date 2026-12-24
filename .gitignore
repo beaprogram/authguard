@@ -32,3 +32,6 @@ benchmark/.work/
 
 # Tool caches when the external SSD is absent (see scripts/env.sh)
 .cache/
+
+# CI scan output (ci/scan.py, ci/gate.py)
+ci-out/

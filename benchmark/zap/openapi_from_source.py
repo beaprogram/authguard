@@ -123,6 +123,7 @@ def schema_for(java_type: str, records, enums, depth: int = 0) -> tuple[dict, ob
 
 
 def operations(root: Path, records, enums) -> dict[str, dict]:
+    """Each operation carries `x-authguard-source`: the handler's file (relative to the source root) and line."""
     paths: dict[str, dict] = {}
     for path in sorted(root.rglob("*.java")):
         raw = path.read_text(encoding="utf-8")
@@ -178,7 +179,8 @@ def operations(root: Path, records, enums) -> dict[str, dict]:
                     schema, example = schema_for(ptype, records, enums)
                     body = {"required": True, "content": {"application/json": {"schema": schema, "example": example}}}
             op = {"operationId": f"{name_match.group(1)}_{method}_{len(paths)}", "parameters": parameters,
-                  "responses": {"default": {"description": "response"}}}
+                  "responses": {"default": {"description": "response"}},
+                  "x-authguard-source": {"file": path.relative_to(root).as_posix(), "line": text.count("\n", 0, m.start()) + 1}}
             if body:
                 op["requestBody"] = body
             paths.setdefault(full, {})[method] = op

@@ -39,6 +39,7 @@ Short architecture decision records. Newest at the bottom. Each entry says what 
 | Gitleaks | `zricethezav/gitleaks` | v8.30.1 | `sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f` |
 | Checkov | `bridgecrew/checkov` | 3.4.15 | `sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc` |
 | OWASP ZAP | `zaproxy/zap-stable` | 2.17.1 | `sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c` |
+| actionlint (added 2026-12-24, D19) | `rhysd/actionlint` | 1.7.12 | `sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667` |
 | PostgreSQL | `postgres` | 18.7-alpine | `sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5` |
 | JRE (app image) | `eclipse-temurin` | 25-jre-noble | `sha256:4d4dcd22a86e89648ddee73ca484ae307df38d26c33a7475fe0b0458d2da2c0e` |
 
@@ -161,13 +162,17 @@ Other Colima profiles keep using `~/.colima`; only this project sets `COLIMA_HOM
 
 **Patches are the source of truth.** Every planted flaw is one patch file: `benchmark/flaws/vulnerable/VULN-NN.patch` and `benchmark/flaws/holdout/H-NN.patch`, committed on `main`. `benchmark/flaws.py build --set <set>` (and `make flaws`) applies a set's patches in id order on top of `main` with `git am --3way` and points the local branch `vulnerable` or `holdout` at the result. The branches are build output: they are rebuilt whenever they are needed, never edited by hand and never pushed, so `main` can move freely and **no force-push is ever needed**. CI builds them the same way from a checkout of `main`.
 
-**Reproducible.** Builds use a fixed committer identity and the patch's author date as committer date, so the same `main` and the same patches always produce the same commit ids. The patch flow was proven before the switch: the 19 patches exported from the hand-rebased branch rebuilt a tree identical to it (`flaws.py check`). The old branch is kept locally as `vulnerable-pre-patches` until the user removes it.
+**Reproducible.** Builds use a fixed committer identity and the patch's author date as committer date, so the same `main` and the same patches always produce the same commit ids. The patch flow was proven before the switch: the 19 patches exported from the hand-rebased branch rebuilt a tree identical to it (`flaws.py check`). The old hand-rebased branch `vulnerable-pre-patches` was deleted on 2026-12-24, at the user's request.
 
 **Guards.** `flaws.py` refuses a patch that touches tests, `authguard-rules/`, `authguard-testgen/`, `benchmark/` or `.github/` (test sources must stay identical, D12), a patch whose subject does not start with its flaw id, and a set whose patches do not match its ground-truth ids one to one.
 
 **Changing a flaw.** Build the set, make a worktree of the branch, amend the flaw's commit there, then `flaws.py export --set <set> --from-ref <commit>`. When a change on `main` makes a patch stop applying, `make flaws` fails and names the patch; it is refreshed the same way.
 
 **Fake AWS key and GitHub push protection.** VULN-10's key (`AKIAFAKEQ7RZ4M2XWT6N`) now lives in `benchmark/flaws/vulnerable/VULN-10.patch` on `main`, so it travels with every push of `main`. When the GitHub remote is added and push protection blocks the first push, the user grants **one** bypass for this value with the reason "used in tests", and the bypass is recorded here (date and the alert it closed). The value is fake and listed in `benchmark/ground-truth.yaml`. Gitleaks on `main` ignores `benchmark/flaws/` by path (`.gitleaks.toml`, the same reasoning as for the ground truth file, D10); a planted secret in application code is still found on the built branch.
+
+**Remote setup (Phase 6, 2026-12-24).** The key id and its fake secret (`fakeAuthGuardBenchmarkOnly...`) occur on `main` in `benchmark/flaws/vulnerable/VULN-10.patch` and `benchmark/ground-truth.yaml`, nowhere else. GitHub push protection is on by default for public repositories; for a private repository without GitHub Advanced Security it does not run. Procedure: the user creates the repository and pushes `main` only (never `vulnerable`, `holdout` or `pr/*`). If the push is blocked, the user opens the link GitHub prints for this one secret, chooses "It's used in tests", and pushes again. The outcome is recorded below.
+
+*Outcome:* TBD (the remote does not exist yet).
 
 **Reports.** Every results commit moves `main`; the built branches simply follow on the next build. Reports record the commits they tested.
 
@@ -258,3 +263,48 @@ To give H-05 something to leak, `main` gained a user email field (schema, entity
 
 **AuthGuard.** The frozen rules and generator, run as in Phases 3 and 4: ArchUnit rules (one finding per violation), AuthGuard Semgrep rules on `app/src/main` (one per result) and the generated authorization checks (one per failed check). AuthGuard's score is the union of the three; each part is also shown on its own.
 
+
+## D19. CI pipeline and merge gate (2026-12-24, Phase 6)
+
+**Decision.** GitHub Actions runs on every pull request and every push to `main` (`.github/workflows/ci.yml`). Seven suites run in parallel jobs, each through the same script used locally, `ci/scan.py`; a final `gate` job reads all results and decides with `ci/gate.py`. Locally, `make ci` runs the same suites and gate on the committed `HEAD` against `main`.
+
+| Suite | What runs (pinned images, D4) | Gate policy |
+|---|---|---|
+| tests | `check-pins`, threat model check, ground truth check, ledger-api unit and integration tests (exploit tests included) | any failure blocks |
+| authguard | frozen ArchUnit rules, AuthGuard Semgrep rules, generated authorization checks | any finding blocks |
+| semgrep | Semgrep with the public `p/default` ruleset on the same targets as D18 | new High or Critical blocks |
+| trivy | dependencies of `app/pom.xml` and the built ledger-api image; CycloneDX SBOMs of both | new High or Critical blocks |
+| gitleaks | secrets in the commits of the change (base..head), with the head's `.gitleaks.toml` | any new secret blocks |
+| checkov | `infra/terraform` and `app/Dockerfile` | new failed check blocks |
+| zap | baseline and API scans of the Compose stack as alice, on localhost only (as D18) | new High blocks |
+
+A separate `repo checks` job lints the workflows with the pinned actionlint image and checks that every planted-flaw patch still applies and the ground truth still matches; the gate fails if it fails.
+
+**"New" means new against the base, scanned in the same run.** For a pull request the head is the merge commit GitHub builds and the base is its first parent (the target branch); for a push the base is the previous tip. A suite scans the base only when the head has a finding of the blocking class, because otherwise nothing at the head can be new. Comparing against the base scanned with the same ruleset and the same vulnerability database in the same run means a pull request is judged only by what it changes: a CVE published today for an unchanged dependency, or a rule added to `p/default`, does not block an unrelated change. The cost is that such findings never block anything by themselves; they stay visible in every run's results and in code scanning. A scheduled full scan of `main` would surface them; it is left for after the Phase 7 triage of the findings already on `main`.
+
+**Fingerprints, not line numbers.** A finding is identified by tool, rule and a location without line numbers: the enclosing class and member for Java code (`benchmark/javasrc.py`), else a hash of the normalized source line; the endpoint for generated checks and ZAP; package and vulnerability id for Trivy; check and resource for Checkov; file and a hash of the secret for Gitleaks. Moving code does not create a "new" finding; a second copy of the same finding does (counts are compared, not sets). Gitleaks' raw report holds the matched secret, so it is read in a temporary folder and only the hash is kept.
+
+**Severity mapping.** Semgrep ERROR is High, WARNING Medium, INFO Low. Trivy keeps its own severity. ZAP risk 3 is High, 2 Medium, 1 Low. Checkov without a Prisma Cloud account reports no severity, so every failed check counts as High: a new misconfiguration blocks until it is fixed or skipped with an inline, reviewed justification. Every Gitleaks finding is High.
+
+**Changes to the controls themselves.** A pull request that changes `authguard-rules/`, `authguard-testgen/`, `ci/`, `.github/`, `.gitleaks.toml`, `images.env` or `scripts/semgrep.sh` is blocked until a reviewer adds the label `security-reviewed`. Pushes and local runs list such changes without blocking, since on `main` they arrive through reviewed pull requests. This makes the D15 rule ("no rule, policy or generator change without the owner's approval") a mechanical check instead of a promise, and it also covers the pipeline that enforces it.
+
+**Reporting.** Each suite uploads its results as an artifact and a SARIF file to GitHub code scanning (needs a public repository or GitHub Advanced Security; the upload may fail without affecting the gate). The Trivy job uploads both CycloneDX SBOMs. The gate writes a job summary with every blocking finding and the **pipeline time**, measured from the run's start (`run_started_at` from the GitHub API) to the gate. No pipeline time exists until the workflow has run on GitHub; until then it is TBD. `ci/pipeline_time.py --run <id>` then records it from that run (gate measurement plus each job's duration, read from the GitHub API) into `benchmark/results/pipeline-time.md` and the README.
+
+**Planted flaws as pull requests.** `benchmark/flaws.py build-one --id <id>` builds one flaw as a pull request: `pr/<id>-base` is `main` plus the flaw's prerequisites, `pr/<id>` adds the flaw. Prerequisites are found mechanically: earlier patches of the same set that touch a file the flaw (or another prerequisite) touches; most flaws have none. `make flaw-gate` (`ci/flaw_gate.py`) sends every flaw through all suites and the gate, plus a control pull request without a flaw that must pass, and writes [`benchmark/results/flaw-gate.md`](../benchmark/results/flaw-gate.md). Because AuthGuard and tests block on any finding, a flaw whose base already contains a prerequisite flaw would be blocked by that alone; the report therefore also shows, per suite, only the findings new against the flaw's own base, and whether anything other than the flaw's own exploit test blocks it. On GitHub the same runs are the manual workflow `flaw-gate.yml`, which builds each flaw inside the runner from the patches: nothing is pushed and nothing is deployed.
+
+**Threat model.** T14, T22, T23 and T32 were "verification pending Phase 6". Each now names the static check test that verifies the control on `main` and, in a new `gated_by` field checked by `threat-model/generate.py`, the CI suites whose gate blocked the matching planted flaw in `make flaw-gate` (VULN-09 Trivy, VULN-10 Gitleaks, VULN-12 Checkov, VULN-11 Checkov and Semgrep).
+
+**Not done, by choice.** DefectDojo (optional in the plan) is not set up: SARIF in code scanning and the job summary cover reporting for one repository, and a DefectDojo instance would be one more service to run. TruffleHog is not added next to Gitleaks: one secret scanner is enough for the gate, and two would need their findings de-duplicated.
+
+**Actions are pinned to full commit SHAs** (a tag can be moved; a SHA cannot), each checked against its release on 2026-12-24. Workflows get `contents: read` by default; only the scan jobs may write code-scanning results, and only the gate reads the Actions API. Checkouts do not keep the token (`persist-credentials: false`), and values from events reach scripts through environment variables, never by expanding them inside `run:` blocks.
+
+| Action | Version | Commit |
+|---|---|---|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-java` | v6.3.0 | `d1374f8ac74474200d16ef8ecee22c7ae7a51880` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `actions/download-artifact` | v8.0.2 | `9000827ccba6bdab643e8b6fd33ac0654aef8333` |
+| `github/codeql-action/upload-sarif` | v4.39.7 | `536ab0cf61cdc964bbc218ac93b5274e7c297b2c` |
+| `astral-sh/setup-uv` | v10.4.2 | `36300bab3f61b84e19f32b6bd26b7897f3c7e951` |
+
+**Cost.** Base scans double a suite's time when the head has blocking-class findings; the image build and ZAP dominate. Trivy resolves Maven dependencies through Maven itself and reads the local repository offline, because Maven Central rate-limited Trivy's own per-POM requests (HTTP 429) during the first test run.

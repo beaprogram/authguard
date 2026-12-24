@@ -240,8 +240,9 @@ threats:
     description: A dependency with a known critical vulnerability, or a compromised package, ships in the build (CWE-1395).
     status: mitigated
     control: Versions are managed by the Spring Boot BOM; container base images are pinned by digest and checked by scripts/check-pins.sh.
-    verified_by: []
-    pending: "Phase 6: Trivy SCA and image scan gate in CI"
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln09_postgresDriverIsNotAKnownVulnerableVersion
+    gated_by: [trivy]
 
   # ------------------------------------------------------------------ Repudiation
   - id: T15
@@ -334,8 +335,9 @@ threats:
     description: A signing key, cloud key or password is committed and leaks with the source (CWE-798).
     status: mitigated
     control: No signing secret exists (dev keys are generated in memory, production uses a public key only). Local database password is a documented default for a localhost-only stack.
-    verified_by: []
-    pending: "Phase 6: Gitleaks secret scan gate in CI"
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln10_noAwsAccessKeysInShippedSourceOrConfig
+    gated_by: [gitleaks]
 
   - id: T23
     element: bucket
@@ -345,8 +347,9 @@ threats:
     description: Bucket policy or ACLs expose customer statements to the internet (CWE-732).
     status: mitigated
     control: Public access block on both buckets, BucketOwnerEnforced ownership, TLS-only and KMS-only bucket policy, customer managed key with rotation.
-    verified_by: []
-    pending: "Phase 6: Checkov IaC scan gate in CI (terraform validate only checks syntax)"
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln12_s3BucketsAreNotPublic
+    gated_by: [checkov]
 
   - id: T24
     element: f-api-db
@@ -446,5 +449,6 @@ threats:
     description: A process running as root with full capabilities widens the impact of any code execution bug (CWE-250).
     status: mitigated
     control: Image runs as uid 10001; the jar is root-owned and read-only; Compose sets a read-only root filesystem, drops all capabilities and sets no-new-privileges.
-    verified_by: []
-    pending: "Phase 6: Trivy/Checkov Dockerfile checks in CI (verified manually in Phase 1)"
+    verified_by:
+      - app/src/test/java/dev/authguard/ledger/exploits/PlantedFlawStaticCheckTest.java#vuln11_containerDoesNotRunAsRoot
+    gated_by: [checkov, semgrep]

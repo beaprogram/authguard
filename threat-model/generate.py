@@ -12,6 +12,8 @@ Checks performed every run:
   * every threat references a known element or flow, and has a valid STRIDE type and status
   * mitigated threats name a control; accepted threats give a reason
   * every verified_by entry points at an existing test file that defines that test method
+  * every gated_by entry names a CI suite of ci/scan.py (SUITES in ci/common.py), whose gate blocks
+    the threat in every pull request (decisions D19)
   * the generated JSON validates against the vendored Threat Dragon v2 schema
 All numbers in threats.md are computed here, never typed by hand.
 """
@@ -94,9 +96,18 @@ def validate_source(model: dict) -> list[str]:
         for ref in t.get("verified_by") or []:
             if not test_exists(ref):
                 errors.append(f"{tid}: test not found: {ref}")
+        for suite in t.get("gated_by") or []:
+            if suite not in ci_suites():
+                errors.append(f"{tid}: gated_by names no CI suite: {suite!r} (known: {ci_suites()})")
         if t.get("status") == "mitigated" and not (t.get("verified_by") or t.get("pending")):
             errors.append(f"{tid}: mitigated threat has neither a test nor a pending verification")
     return errors
+
+
+def ci_suites() -> list[str]:
+    """The suite names of the CI pipeline, read from ci/common.py so there is one list."""
+    m = re.search(r"^SUITES = \[([^\]]*)\]", (ROOT / "ci" / "common.py").read_text(encoding="utf-8"), re.M)
+    return re.findall(r'"([a-z]+)"', m.group(1)) if m else []
 
 
 # ------------------------------------------------------------------ Threat Dragon JSON
@@ -110,6 +121,8 @@ def td_threat(t: dict) -> dict:
         mitigation += f" Verified by: {tests}."
     elif t.get("pending"):
         mitigation += f" Verification pending: {t['pending']}."
+    if t.get("gated_by"):
+        mitigation += f" Gated in CI by: {', '.join(t['gated_by'])} (decisions D19)."
     return {
         "id": stable_id("threat/" + t["id"]),
         "number": int(t["id"].lstrip("T")),
@@ -284,6 +297,7 @@ def to_markdown(model: dict) -> str:
     tested_mitigated = [t for t in mitigated if t.get("verified_by")]
     pending = [t for t in mitigated if not t.get("verified_by")]
     test_refs = sum(len(t.get("verified_by") or []) for t in threats)
+    gated = [t for t in threats if t.get("gated_by")]
     per_stride = Counter(t["stride"] for t in threats)
 
     def pct(part: int, whole: int) -> str:
@@ -310,6 +324,7 @@ def to_markdown(model: dict) -> str:
         f"({pct(len(tested_mitigated), len(mitigated))}) |",
         f"| Mitigated threats whose verification is pending a later phase | {len(pending)} |",
         f"| Test references (all checked to exist) | {test_refs} |",
+        f"| Threats also gated by a CI scan suite (D19) | {len(gated)} |",
         "",
         "| STRIDE category | Threats |",
         "|---|---|",
@@ -334,6 +349,8 @@ def to_markdown(model: dict) -> str:
             verified = f"TBD ({md_escape(t['pending'])})"
         else:
             verified = "None (accepted)"
+        if t.get("gated_by"):
+            verified += f"<br>CI gate: {', '.join(t['gated_by'])}"
         lines.append(
             f"| {t['id']} | {t['stride']} | {md_escape(names[t['element']])} | **{md_escape(t['title'])}**: "
             f"{md_escape(t['description'])} | {t['severity']} | {status} | {md_escape(control)} | {verified} |")

@@ -1,0 +1,11 @@
+# Override for the CI ZAP scan (ci/scan.py, decisions D19). Used with the scanned commit's own
+# compose.yaml under a project name per commit tree, so the stack from `make up` is never touched.
+# The image is built by ci/scan.py beforehand and named in AUTHGUARD_CI_IMAGE. Nothing is published
+# on the host: ZAP and the login helper reach the app as localhost inside its network namespace.
+services:
+  ledger-api:
+    image: ${AUTHGUARD_CI_IMAGE:?set by ci/scan.py}
+    environment:
+      # Long enough for alice's token to outlive the ZAP scans (default 15m).
+      AUTHGUARD_JWT_TTL: 4h
+    ports: !reset []

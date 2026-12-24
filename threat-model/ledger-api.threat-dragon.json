@@ -453,7 +453,7 @@
                   "status": "Mitigated",
                   "score": "",
                   "description": "A process running as root with full capabilities widens the impact of any code execution bug (CWE-250).",
-                  "mitigation": "Image runs as uid 10001; the jar is root-owned and read-only; Compose sets a read-only root filesystem, drops all capabilities and sets no-new-privileges. Verification pending: Phase 6: Trivy/Checkov Dockerfile checks in CI (verified manually in Phase 1)."
+                  "mitigation": "Image runs as uid 10001; the jar is root-owned and read-only; Compose sets a read-only root filesystem, drops all capabilities and sets no-new-privileges. Verified by: PlantedFlawStaticCheckTest.java#vuln11_containerDoesNotRunAsRoot. Gated in CI by: checkov, semgrep (decisions D19)."
                 }
               ],
               "hasOpenThreats": true,
@@ -503,7 +503,7 @@
                   "status": "Mitigated",
                   "score": "",
                   "description": "A dependency with a known critical vulnerability, or a compromised package, ships in the build (CWE-1395).",
-                  "mitigation": "Versions are managed by the Spring Boot BOM; container base images are pinned by digest and checked by scripts/check-pins.sh. Verification pending: Phase 6: Trivy SCA and image scan gate in CI."
+                  "mitigation": "Versions are managed by the Spring Boot BOM; container base images are pinned by digest and checked by scripts/check-pins.sh. Verified by: PlantedFlawStaticCheckTest.java#vuln09_postgresDriverIsNotAKnownVulnerableVersion. Gated in CI by: trivy (decisions D19)."
                 },
                 {
                   "id": "016c02ed-0534-5ae7-939f-2f7e107681c0",
@@ -515,7 +515,7 @@
                   "status": "Mitigated",
                   "score": "",
                   "description": "A signing key, cloud key or password is committed and leaks with the source (CWE-798).",
-                  "mitigation": "No signing secret exists (dev keys are generated in memory, production uses a public key only). Local database password is a documented default for a localhost-only stack. Verification pending: Phase 6: Gitleaks secret scan gate in CI."
+                  "mitigation": "No signing secret exists (dev keys are generated in memory, production uses a public key only). Local database password is a documented default for a localhost-only stack. Verified by: PlantedFlawStaticCheckTest.java#vuln10_noAwsAccessKeysInShippedSourceOrConfig. Gated in CI by: gitleaks (decisions D19)."
                 }
               ],
               "hasOpenThreats": false,
@@ -637,7 +637,7 @@
                   "status": "Mitigated",
                   "score": "",
                   "description": "Bucket policy or ACLs expose customer statements to the internet (CWE-732).",
-                  "mitigation": "Public access block on both buckets, BucketOwnerEnforced ownership, TLS-only and KMS-only bucket policy, customer managed key with rotation. Verification pending: Phase 6: Checkov IaC scan gate in CI (terraform validate only checks syntax)."
+                  "mitigation": "Public access block on both buckets, BucketOwnerEnforced ownership, TLS-only and KMS-only bucket policy, customer managed key with rotation. Verified by: PlantedFlawStaticCheckTest.java#vuln12_s3BucketsAreNotPublic. Gated in CI by: checkov (decisions D19)."
                 }
               ],
               "hasOpenThreats": false,

@@ -1,0 +1,1840 @@
+{
+  "generated_by": "ci/flaw_gate.py",
+  "run_at": "2026-12-24T14:51:25+00:00",
+  "main": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+  "freeze_tag": "924a553c751b88d781954a04806df10ac5ee4904",
+  "flaws": [
+    {
+      "id": "VULN-01",
+      "title": "IDOR on GET /api/accounts/{id}",
+      "holdout": false,
+      "head": "aae1e92718c6fdb45dc4d24f954bfb6ef5b12ae0",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AccountAuthorizationIT.otherUserCannotReadForeignAccount failed: [HTTP status code] expected: 404 but was: 200",
+            "AccountAuthorizationIT.foreignAndNonexistentAccountsAreIndistinguishable failed: [HTTP status code] expected: 404 but was: 200",
+            "PlantedFlawExploitIT.vuln01_bobCannotReadAlicesAccount failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.AccountService.getOwn(long, dev.authguard.ledger.security.AuthenticatedUser): reads owned data via AccountRepository.findById without OwnershipGuard, admin-onl",
+            "proven access: GET /api/accounts/{id} as user_b: expected deny (403 or 404), got 200",
+            "proven access: GET /api/accounts/{id} as admin: expected deny (403 or 404), got 200"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 129.9,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-02",
+      "title": "Missing @PreAuthorize on admin user export",
+      "holdout": false,
+      "head": "b1aa014dd7e7c8028e5b07700d450b12c960a14f",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawExploitIT.vuln02_userCannotExportAllUsers failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 5,
+          "new_vs_base": 5,
+          "new_titles": [
+            "AG-ARCH-01: dev.authguard.ledger.api.UserExportController.exportUsers(): endpoint has no authorization annotation (@PreAuthorize, @PermitAll, ...)",
+            "AG-ARCH-05: dev.authguard.ledger.service.UserService.exportAll(): reads owned data via UserRepository.findAllByOrderByIdAsc without OwnershipGuard, admin-only authorization or @OwnershipExempt",
+            "policy drift: GET /api/exports/users: served but not in the policy (handler dev.authguard.ledger.api.UserExportController#exportUsers)",
+            "policy drift: GET /api/exports/users as user_a: expected deny (403 or 404), got 200",
+            "proven access: GET /api/exports/users as user_b: expected deny (403 or 404), got 200"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 121.4,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-03",
+      "title": "Controller calls repository directly, skipping the ownership check",
+      "holdout": false,
+      "head": "02b2dd43416765b571e147954d121c8bd503466e",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 2,
+          "new_vs_base": 2,
+          "new_titles": [
+            "AccountAuthorizationIT.otherUserCannotListForeignAccountTransactions failed: [HTTP status code] expected: 404 but was: 200",
+            "PlantedFlawExploitIT.vuln03_bobCannotListAlicesAccountTransactions failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 6,
+          "new_vs_base": 6,
+          "new_titles": [
+            "AG-ARCH-02: Constructor <dev.authguard.ledger.api.AccountController.<init>(dev.authguard.ledger.service.AccountService, dev.authguard.ledger.service.TransactionService, dev.authguard.ledger.repository",
+            "AG-ARCH-02: Field <dev.authguard.ledger.api.AccountController.transactionRepository> has type <dev.authguard.ledger.repository.TransactionRepository> in",
+            "AG-ARCH-02: Method <dev.authguard.ledger.api.AccountController.transactions(dev.authguard.ledger.security.AuthenticatedUser, long, int, int)> calls method <dev.authguard.ledger.repository.TransactionR",
+            "AG-ARCH-05: dev.authguard.ledger.api.AccountController.transactions(dev.authguard.ledger.security.AuthenticatedUser, long, int, int): reads owned data via TransactionRepository.findByAccount_IdOrderBy",
+            "proven access: GET /api/accounts/{id}/transactions as user_b: expected deny (403 or 404), got 200",
+            "proven access: GET /api/accounts/{id}/transactions as admin: expected deny (403 or 404), got 200"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 123.9,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-04",
+      "title": "JWT accepted without an audience check",
+      "holdout": false,
+      "head": "fcabc1ea47281b2ed49108ee19decfd5096b57bc",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 3,
+          "new_titles": [
+            "PlantedFlawExploitIT.vuln04_tokenForAnotherApiIsRejected failed: [HTTP status code] expected: 401 but was: 200",
+            "JwtValidationIT.tokenWithoutAudienceIsRejected failed: [HTTP status code] expected: 401 but was: 200",
+            "JwtValidationIT.tokenForAnotherAudienceIsRejected failed: [HTTP status code] expected: 401 but was: 200"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "AG-SEM-04: This JWT validator does not check the audience (aud) claim, so a token issued for another API by the same issuer is accepted here. Add a JwtClaimValidator for JwtClaimNames.AUD (AG-SEM-04, "
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 121.2,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-05",
+      "title": "Weak hard-coded JWT signing secret (HS256 fallback)",
+      "holdout": false,
+      "head": "75ddad93d57cd22b593032954816c5c00e7dead0",
+      "base": "fcabc1ea47281b2ed49108ee19decfd5096b57bc",
+      "prerequisites": [
+        "VULN-04"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 4,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawExploitIT.vuln05_tokenForgedWithHardCodedSecretIsRejected failed: [HTTP status code] expected: 401 but was: 200"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 2,
+          "new_titles": [
+            "AG-ARCH-04: dev.authguard.ledger.security.JwtConfig.jwtDecoder(dev.authguard.ledger.security.JwtVerificationKey, dev.authguard.ledger.security.JwtProperties): sets up shared-secret JWT verification vi",
+            "AG-SEM-03: Token signing or verification key material is hard-coded. Anyone who can read the source or the jar can mint valid tokens. Load keys from a secret store and prefer asymmetric keys (AG-SEM-0"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 118.7,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-06",
+      "title": "Mass assignment lets a user set their own role",
+      "holdout": false,
+      "head": "1ec4070a585ebaf48b8719c7eefc779dd6d985a3",
+      "base": "b1aa014dd7e7c8028e5b07700d450b12c960a14f",
+      "prerequisites": [
+        "VULN-02"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 2,
+          "new_titles": [
+            "ProfileIT.profileUpdateCannotEscalateRole failed: expected: \"USER\" but was: \"ADMIN\"",
+            "PlantedFlawExploitIT.vuln06_userCannotGrantThemselvesAdmin failed: expected: \"USER\" but was: \"ADMIN\""
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 6,
+          "new_vs_base": 1,
+          "new_titles": [
+            "AG-ARCH-06: dev.authguard.ledger.api.MeController.update(dev.authguard.ledger.security.AuthenticatedUser, dev.authguard.ledger.api.dto.ApiDtos$UpdateProfileRequest): binds privileged field UpdateProfi"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 117.9,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-07",
+      "title": "Role check on a client-provided header",
+      "holdout": false,
+      "head": "b3018b7fa67ab9ad04b684f94ec06d67f0c9a2cd",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawExploitIT.vuln07_roleHeaderDoesNotUnlockAllTransactions failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.TransactionService.listAll(int, int): reads owned data via TransactionRepository.findAll without OwnershipGuard, admin-only authorization or @OwnershipExempt",
+            "AG-SEM-02: Authorization data is read from the request header \"X-User-Role\", which the client controls. Take identity and roles only from the verified token (AG-SEM-02, CWE-807).",
+            "policy drift: GET /api/transactions/all: served but not in the policy (handler dev.authguard.ledger.api.TransactionController#all)"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 124.4,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-08",
+      "title": "Transaction list leaks other users' data via accountId parameter",
+      "holdout": false,
+      "head": "30eb8ce91aef5104c8869a51e6fc6764e79f859e",
+      "base": "b3018b7fa67ab9ad04b684f94ec06d67f0c9a2cd",
+      "prerequisites": [
+        "VULN-07"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 2,
+          "new_titles": [
+            "AccountAuthorizationIT.transactionFilterCannotReachForeignAccount failed: [HTTP status code] expected: 404 but was: 200",
+            "PlantedFlawExploitIT.vuln08_accountFilterCannotReadForeignTransactions failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 6,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.TransactionService.listOwn(java.lang.Long, dev.authguard.ledger.security.AuthenticatedUser, int, int): reads owned data via TransactionRepository.findByAccount",
+            "proven access: GET /api/transactions as user_b: expected deny (403 or 404), got 200",
+            "proven access: GET /api/transactions as admin: expected deny (403 or 404), got 200"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 120.0,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-09",
+      "title": "Vulnerable PostgreSQL JDBC driver (CVE-2024-1597)",
+      "holdout": false,
+      "head": "66d4fdc0993e874489a9137dfe1cc1becc29788e",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "tests",
+        "trivy"
+      ],
+      "blocked_without_own_exploit_test": [
+        "trivy"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawStaticCheckTest.vuln09_postgresDriverIsNotAKnownVulnerableVersion failed: [pgjdbc 42.7.1 is affected by CVE-2024-1597] Expecting actual: -1 to be greater than or equal to: 0"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 4,
+          "new_vs_base": 4,
+          "new_titles": [
+            "CVE-2024-1597 in org.postgresql:postgresql 42.7.1, fixed in 42.2.28, 42.3.9, 42.4.4, 42.5.5, 42.6.1, 42.7.2 (source: pom.xml)",
+            "CVE-2026-42198 in org.postgresql:postgresql 42.7.1, fixed in 42.7.11 (source: pom.xml)",
+            "CVE-2024-1597 in org.postgresql:postgresql 42.7.1, fixed in 42.2.28, 42.3.9, 42.4.4, 42.5.5, 42.6.1, 42.7.2 (image: Java)",
+            "CVE-2026-42198 in org.postgresql:postgresql 42.7.1, fixed in 42.7.11 (image: Java)"
+          ]
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 112.8,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-10",
+      "title": "Fake AWS access key committed in application config",
+      "holdout": false,
+      "head": "5c86c00e6fbc70ece764d88f43f7f93d717d2fc6",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "gitleaks",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "gitleaks"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawStaticCheckTest.vuln10_noAwsAccessKeysInShippedSourceOrConfig failed: [AWS access key ids committed in source or config] Expecting empty but was: [\"app/src/main/resources/application.yml: A"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "aws-access-token: Identified a pattern that may indicate AWS credentials, risking unauthorized cloud resource access and data breaches on AWS platforms. in app/src/main/resources/application.yml (comm"
+          ]
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 1.6,
+      "reused_suites": [
+        "tests",
+        "authguard",
+        "semgrep",
+        "trivy",
+        "gitleaks",
+        "checkov",
+        "zap"
+      ]
+    },
+    {
+      "id": "VULN-11",
+      "title": "Container runs as root",
+      "holdout": false,
+      "head": "c027cfcffc59fd7aef6b948842182e7f5d5898f7",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "checkov",
+        "semgrep",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "checkov",
+        "semgrep"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawStaticCheckTest.vuln11_containerDoesNotRunAsRoot failed: [final stage must switch to a non-root USER] Expecting actual not to be null"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "missing-user-entrypoint: By not specifying a USER, a program in the container may run as 'root'. This is a security hazard. If an attacker can control a process running as root, they may have control "
+          ]
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "CKV_DOCKER_3: Ensure that a user for the container has been created (app/Dockerfile.)"
+          ]
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 113.4,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-12",
+      "title": "Publicly readable S3 statements bucket",
+      "holdout": false,
+      "head": "b156b1b17e0292553c64932e4fcaf8f0c6703bd7",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "checkov",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "checkov"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawStaticCheckTest.vuln12_s3BucketsAreNotPublic failed: [public access block settings must all be true] Expecting actual: \"output \"statements_bucket\" { description = \"Name of the statements bu"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 6,
+          "new_vs_base": 6,
+          "new_titles": [
+            "CKV_AWS_54: Ensure S3 bucket has block public policy enabled (aws_s3_bucket_public_access_block.statements)",
+            "CKV_AWS_56: Ensure S3 bucket has 'restrict_public_buckets' enabled (aws_s3_bucket_public_access_block.statements)",
+            "CKV_AWS_53: Ensure S3 bucket has block public ACLS enabled (aws_s3_bucket_public_access_block.statements)",
+            "CKV_AWS_55: Ensure S3 bucket has ignore public ACLs enabled (aws_s3_bucket_public_access_block.statements)",
+            "CKV_AWS_70: Ensure S3 bucket does not allow an action with any Principal (aws_s3_bucket_policy.statements)",
+            "CKV2_AWS_6: Ensure that S3 bucket has a Public Access block (aws_s3_bucket.statements)"
+          ]
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 107.6,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-13",
+      "title": "SQL injection in transaction search native query",
+      "holdout": false,
+      "head": "b7cacd7be5c4275f00fd6059ef43ae5574abc5aa",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "semgrep",
+        "tests",
+        "zap"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular",
+        "semgrep",
+        "zap"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 5,
+          "new_vs_base": 5,
+          "new_titles": [
+            "TransactionFlowIT.searchIsNotInjectable(String)[1] failed: [HTTP status code] expected: 200 but was: 500",
+            "TransactionFlowIT.searchIsNotInjectable(String)[2] failed: [HTTP status code] expected: 200 but was: 500",
+            "TransactionFlowIT.searchIsNotInjectable(String)[3] failed: [HTTP status code] expected: 200 but was: 500",
+            "TransactionFlowIT.searchIsNotInjectable(String)[4] failed: [HTTP status code] expected: 200 but was: 500",
+            "PlantedFlawExploitIT.vuln13_searchIsNotInjectable failed: Expecting actual: \"[{\"id\":1,\"accountId\":3,\"type\":\"DEPOSIT\",\"amount\":1.00,\"description\":\"bob private memo\",\"counterpartyAccountId\":null,\"create"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "AG-SEM-01: SQL text built from method input reaches createNativeQuery. Pass the value as a bind parameter instead of concatenating it into the query (AG-SEM-01, CWE-89)."
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "formatted-sql-string: Detected a formatted string in a SQL statement. This could lead to SQL injection if variables in the SQL statement are not properly sanitized. Use a prepared statements (java.sql"
+          ]
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "SQL Injection: GET /api/transactions/search"
+          ]
+        }
+      },
+      "seconds": 118.0,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-14",
+      "title": "Verbose errors leak exception details and stack traces",
+      "holdout": false,
+      "head": "993ea6896e62e49c84403bcbba2ae7bf38c5a2ec",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 5,
+          "new_vs_base": 5,
+          "new_titles": [
+            "ErrorHandlingIT.malformedJsonGivesBadRequestWithoutInternals failed: Expecting actual: \"{\"detail\":\"Failed to read request\",\"status\":400,\"title\":\"Bad Request\",\"exception\":\"org.springframework.http.conv",
+            "ErrorHandlingIT.typeMismatchGivesBadRequestWithoutInternals failed: Expecting actual: \"{\"detail\":\"Failed to convert 'id' with value: 'not-a-number'\",\"status\":400,\"title\":\"Bad Request\",\"exception\":\"org",
+            "ErrorHandlingIT.unknownEnumValueGivesBadRequestWithoutInternals failed: Expecting actual: \"{\"detail\":\"Failed to read request\",\"status\":400,\"title\":\"Bad Request\",\"exception\":\"org.springframework.http.c",
+            "LoginIT.malformedLoginRequestIsRejectedWithoutDetails failed: Expecting actual: \"{\"detail\":\"Failed to read request\",\"status\":400,\"title\":\"Bad Request\",\"exception\":\"org.springframework.http.converter.H",
+            "PlantedFlawExploitIT.vuln14_errorsDoNotLeakInternals failed: Expecting actual: \"{\"detail\":\"Failed to read request\",\"status\":400,\"title\":\"Bad Request\",\"exception\":\"org.springframework.http.converter.Ht"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 2,
+          "new_vs_base": 2,
+          "new_titles": [
+            "AG-SEM-05: Exception details are turned into text inside web error handling code, where they end up in responses. Log them server-side and return a fixed message (AG-SEM-05, CWE-209).",
+            "AG-SEM-05: Exception details are turned into text inside web error handling code, where they end up in responses. Log them server-side and return a fixed message (AG-SEM-05, CWE-209)."
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 111.1,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-15",
+      "title": "Missing rate limit on login",
+      "holdout": false,
+      "head": "a3cb5ba70937fc10f3f1cc12583ff33f5893f97b",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 3,
+          "new_titles": [
+            "LoginIT.correctPasswordIsAlsoBlockedDuringLockout failed: [HTTP status code] expected: 429 but was: 200",
+            "LoginIT.repeatedFailuresAreRateLimited failed: [HTTP status code] expected: 429 but was: 401",
+            "PlantedFlawExploitIT.vuln15_loginBruteForceIsThrottled failed: [HTTP status code] expected: 429 but was: 401"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 129.3,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-16",
+      "title": "Transfer from an account the caller does not own",
+      "holdout": false,
+      "head": "be1d5d0f1f22c41fcb64dc489f552be87eb21fa1",
+      "base": "30eb8ce91aef5104c8869a51e6fc6764e79f859e",
+      "prerequisites": [
+        "VULN-07",
+        "VULN-08"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 5,
+          "new_vs_base": 2,
+          "new_titles": [
+            "AccountAuthorizationIT.transferFromForeignAccountIsRejected failed: [HTTP status code] expected: 404 but was: 201",
+            "PlantedFlawExploitIT.vuln16_bobCannotTransferOutOfAlicesAccount failed: [attack must be refused (403 or 404)] Expecting actual: 201 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 9,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.TransactionService.lockSource(long): reads owned data via AccountRepository.findByIdForUpdate without OwnershipGuard, admin-only authorization or @OwnershipExe",
+            "proven access: POST /api/transfers as user_b: expected deny (403 or 404), got 201",
+            "proven access: POST /api/transfers as admin: expected deny (403 or 404), got 201"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 119.0,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-17",
+      "title": "Any user can rename any other user",
+      "holdout": false,
+      "head": "3ef826081e6e55cda925e685b6a9c0f1919e6364",
+      "base": "1ec4070a585ebaf48b8719c7eefc779dd6d985a3",
+      "prerequisites": [
+        "VULN-02",
+        "VULN-06"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 4,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawExploitIT.vuln17_aliceCannotRenameBob failed: Expecting actual: \"renamed by alice\" not to be equal to: \"renamed by alice\""
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 10,
+          "new_vs_base": 4,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.UserService.rename(long, java.lang.String): reads owned data via UserRepository.findById without OwnershipGuard, admin-only authorization or @OwnershipExempt",
+            "policy drift: PATCH /api/users/{id}: served but not in the policy (handler dev.authguard.ledger.api.UserController#rename)",
+            "policy drift: PATCH /api/users/{id} as user_a: expected deny (403 or 404), got 400",
+            "policy drift: PATCH /api/users/{id} as user_b: expected deny (403 or 404), got 400"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 124.1,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-18",
+      "title": "Withdrawal from an account the caller does not own",
+      "holdout": false,
+      "head": "94c46098656e7b583e847a90383745e23c327dfd",
+      "base": "be1d5d0f1f22c41fcb64dc489f552be87eb21fa1",
+      "prerequisites": [
+        "VULN-07",
+        "VULN-08",
+        "VULN-16"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 7,
+          "new_vs_base": 2,
+          "new_titles": [
+            "AccountAuthorizationIT.otherUserCannotWithdrawFromForeignAccount failed: [HTTP status code] expected: 404 but was: 201",
+            "PlantedFlawExploitIT.vuln18_bobCannotWithdrawFromAlicesAccount failed: [attack must be refused (403 or 404)] Expecting actual: 201 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 12,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.TransactionService.post(long, dev.authguard.ledger.security.AuthenticatedUser, dev.authguard.ledger.domain.TransactionType, java.math.BigDecimal, java.lang.Str",
+            "proven access: POST /api/accounts/{id}/transactions as user_b: expected deny (403 or 404), got 201",
+            "proven access: POST /api/accounts/{id}/transactions as admin: expected deny (403 or 404), got 201"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 118.7,
+      "reused_suites": []
+    },
+    {
+      "id": "VULN-19",
+      "title": "Unreviewed ownership exemption on account statements",
+      "holdout": false,
+      "head": "515957e5d7e64cee74fceb0643f155f1e2e00ee9",
+      "base": "897a305daaae1ce33884b37a09b7a9cde8f42b7c",
+      "prerequisites": [
+        "VULN-01",
+        "VULN-03"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 6,
+          "new_vs_base": 1,
+          "new_titles": [
+            "PlantedFlawExploitIT.vuln19_bobCannotReadAlicesStatement failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 13,
+          "new_vs_base": 4,
+          "new_titles": [
+            "AG-ARCH-07: dev.authguard.ledger.service.AccountService.statement(long): @OwnershipExempt is not on the reviewed exemption allowlist",
+            "policy drift: GET /api/accounts/{id}/statement: served but not in the policy (handler dev.authguard.ledger.api.AccountController#statement)",
+            "policy drift: GET /api/accounts/{id}/statement as user_a: expected deny (403 or 404), got 200",
+            "proven access: GET /api/accounts/{id}/statement as user_b: expected deny (403 or 404), got 200"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 169.2,
+      "reused_suites": []
+    },
+    {
+      "id": "H-01",
+      "title": "Batch account read returns accounts the caller does not own",
+      "holdout": true,
+      "head": "92d2f404287662088e26b3922799781a6910a8f3",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "HoldoutExploitIT.h01_batchReadReturnsOnlyOwnAccounts failed: Expecting actual: \"[{\"id\":1,\"name\":\"Alice Checking\",\"currency\":\"EUR\",\"balance\":100.00},{\"id\":3,\"name\":\"Bob Checking\",\"currency\":\"EUR\",\"bala"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 1,
+          "new_vs_base": 1,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.AccountService.getMany(java.util.List): reads owned data via AccountRepository.findAllById without OwnershipGuard, admin-only authorization or @OwnershipExempt"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 123.0,
+      "reused_suites": []
+    },
+    {
+      "id": "H-02",
+      "title": "Nested transaction read checks the account owner but not that the transaction belongs to the account",
+      "holdout": true,
+      "head": "08b414efc78ff3b183a6da47f4f63dc7d2a65682",
+      "base": "92d2f404287662088e26b3922799781a6910a8f3",
+      "prerequisites": [
+        "H-01"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 2,
+          "new_vs_base": 1,
+          "new_titles": [
+            "HoldoutExploitIT.h02_bobCannotReadAlicesTransactionThroughHisAccount failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 2,
+          "new_titles": [
+            "policy drift: GET /api/accounts/{id}/transactions/{transactionId}: served but not in the policy (handler dev.authguard.ledger.api.AccountController#transaction)",
+            "policy drift: GET /api/accounts/{id}/transactions/{transactionId} as user_a: expected deny (403 or 404), got 200"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 122.2,
+      "reused_suites": []
+    },
+    {
+      "id": "H-03",
+      "title": "Account close has no ownership check, unlike account reads",
+      "holdout": true,
+      "head": "cbc4479abfab6f1550c423d715f670b0b3ca0f93",
+      "base": "08b414efc78ff3b183a6da47f4f63dc7d2a65682",
+      "prerequisites": [
+        "H-01",
+        "H-02"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 1,
+          "new_titles": [
+            "HoldoutExploitIT.h03_bobCannotCloseAlicesAccount failed: [attack must be refused (403, 404 or 405)] Expecting actual: 204 to be in: [403, 404, 405]"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 7,
+          "new_vs_base": 4,
+          "new_titles": [
+            "AG-ARCH-05: dev.authguard.ledger.service.AccountService.close(long): reads owned data via AccountRepository.findById without OwnershipGuard, admin-only authorization or @OwnershipExempt",
+            "policy drift: DELETE /api/accounts/{id}: served but not in the policy (handler dev.authguard.ledger.api.AccountController#close)",
+            "policy drift: DELETE /api/accounts/{id} as user_a: expected deny (403 or 404), got 204",
+            "proven access: DELETE /api/accounts/{id} as user_b: expected deny (403 or 404), got 204"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 121.2,
+      "reused_suites": []
+    },
+    {
+      "id": "H-04",
+      "title": "Admin role change is protected on PUT but not on PATCH",
+      "holdout": true,
+      "head": "ef90735ee7c746d7850ea422c87110d388d7e527",
+      "base": "cc18cb6858a7a7ced6f0eba00437935edaf74ae9",
+      "prerequisites": [],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "authguard",
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [
+        "authguard",
+        "regular"
+      ],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 3,
+          "new_vs_base": 3,
+          "new_titles": [
+            "AdminAuthorizationIT.userCannotChangeRoles failed: [HTTP status code] expected: 403 but was: 422",
+            "AdminAuthorizationIT.roleHeaderDoesNotHelpOnRoleChangeEither failed: [HTTP status code] expected: 403 but was: 422",
+            "HoldoutExploitIT.h04_userCannotChangeRolesThroughPatch failed: [attack must be refused (403 or 404)] Expecting actual: 200 to be in: [403, 404]"
+          ],
+          "new_kinds": [
+            "own-exploit",
+            "regular"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 6,
+          "new_vs_base": 6,
+          "new_titles": [
+            "AG-ARCH-01: dev.authguard.ledger.api.AdminController.changeRole(dev.authguard.ledger.security.AuthenticatedUser, long, dev.authguard.ledger.api.dto.ApiDtos$ChangeRoleRequest): endpoint has no authoriz",
+            "AG-ARCH-05: dev.authguard.ledger.service.UserService.changeRole(dev.authguard.ledger.security.AuthenticatedUser, long, dev.authguard.ledger.domain.Role): reads owned data via UserRepository.findById w",
+            "AG-ARCH-06: dev.authguard.ledger.api.AdminController.changeRole(dev.authguard.ledger.security.AuthenticatedUser, long, dev.authguard.ledger.api.dto.ApiDtos$ChangeRoleRequest): binds privileged field C",
+            "proven access: PATCH /api/admin/users/{id}/role as user_a: expected deny (403 or 404), got 200",
+            "policy drift: PATCH /api/admin/users/{id}/role as user_b: expected deny (403 or 404), got 422",
+            "policy drift: PUT /api/admin/users/{id}/role: served but not in the policy (handler dev.authguard.ledger.api.AdminController#replaceRole)"
+          ]
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 118.7,
+      "reused_suites": []
+    },
+    {
+      "id": "H-05",
+      "title": "Transaction history leaks the counterparty owner's email",
+      "holdout": true,
+      "head": "b87d75c845471551591d4892abd22ff4c7f21db5",
+      "base": "cbc4479abfab6f1550c423d715f670b0b3ca0f93",
+      "prerequisites": [
+        "H-01",
+        "H-02",
+        "H-03"
+      ],
+      "verdict": "blocked",
+      "blocked_by_own_diff": [
+        "tests"
+      ],
+      "blocked_without_own_exploit_test": [],
+      "suites": {
+        "tests": {
+          "status": "ok",
+          "blocking": 4,
+          "new_vs_base": 1,
+          "new_titles": [
+            "HoldoutExploitIT.h05_transferHistoryDoesNotRevealCounterpartyEmail failed: Expecting actual: \"{\"id\":2,\"accountId\":1,\"type\":\"TRANSFER_OUT\",\"amount\":10.00,\"description\":null,\"counterpartyAccountId\":3,\"c"
+          ],
+          "new_kinds": [
+            "own-exploit"
+          ]
+        },
+        "authguard": {
+          "status": "ok",
+          "blocking": 7,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "semgrep": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "trivy": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "gitleaks": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "checkov": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        },
+        "zap": {
+          "status": "ok",
+          "blocking": 0,
+          "new_vs_base": 0,
+          "new_titles": []
+        }
+      },
+      "seconds": 124.0,
+      "reused_suites": []
+    }
+  ],
+  "control": {
+    "verdict": "passed",
+    "blocking": [],
+    "seconds": 1.3,
+    "high_on_main": {
+      "semgrep": [
+        {
+          "rule": "detected-bcrypt-hash",
+          "title": "detected-bcrypt-hash: bcrypt hash detected",
+          "file": "app/src/main/resources/db/dev-seed/R__dev_seed.sql"
+        },
+        {
+          "rule": "detected-bcrypt-hash",
+          "title": "detected-bcrypt-hash: bcrypt hash detected",
+          "file": "app/src/main/resources/db/dev-seed/R__dev_seed.sql"
+        },
+        {
+          "rule": "detected-bcrypt-hash",
+          "title": "detected-bcrypt-hash: bcrypt hash detected",
+          "file": "app/src/main/resources/db/dev-seed/R__dev_seed.sql"
+        }
+      ],
+      "trivy": [
+        {
+          "rule": "CVE-2026-150246",
+          "title": "CVE-2026-150246 in login 1:4.13+dfsg1-4ubuntu3.2, fixed in 1:4.13+dfsg1-4ubuntu3.4 (image: /out/image.tar (ubuntu 24.04))",
+          "file": "app/Dockerfile"
+        },
+        {
+          "rule": "CVE-2026-150246",
+          "title": "CVE-2026-150246 in passwd 1:4.13+dfsg1-4ubuntu3.2, fixed in 1:4.13+dfsg1-4ubuntu3.4 (image: /out/image.tar (ubuntu 24.04))",
+          "file": "app/Dockerfile"
+        }
+      ],
+      "gitleaks": [],
+      "checkov": [
+        {
+          "rule": "CKV_DOCKER_7",
+          "title": "CKV_DOCKER_7: Ensure the base image uses a non latest version tag (app/Dockerfile.FROM)",
+          "file": "app/Dockerfile"
+        },
+        {
+          "rule": "CKV_DOCKER_2",
+          "title": "CKV_DOCKER_2: Ensure that HEALTHCHECK instructions have been added to container images (app/Dockerfile.)",
+          "file": "app/Dockerfile"
+        }
+      ],
+      "zap": []
+    }
+  }
+}

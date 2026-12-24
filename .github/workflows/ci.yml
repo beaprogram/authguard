@@ -1,0 +1,185 @@
+# AuthGuard CI pipeline and merge gate (decisions D19).
+#
+# Every suite runs ci/scan.py on the head commit, and on the base commit when the head has a finding
+# of the blocking class. The gate job reads all results and decides (ci/gate.py). Make `gate` the
+# only required status check: it fails when any suite blocks, could not run, or repo checks failed.
+# Scanners are the pinned images from images.env (D4); actions are pinned to full commit SHAs.
+# flaw-gate.yml calls this workflow once per planted flaw, with the flaw built as the head.
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      flaw-id:
+        description: Planted flaw to build as the head (flaw-gate.yml)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ inputs.flaw-id || 'none' }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    name: repo checks
+    if: ${{ inputs.flaw-id == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Lint workflows (pinned actionlint)
+        run: make actionlint
+      - name: Planted-flaw patches apply and ground truth matches
+        run: |
+          uv run --quiet benchmark/flaws.py build --set vulnerable --base HEAD
+          uv run --quiet benchmark/flaws.py build --set holdout --base HEAD
+          uv run --quiet benchmark/ground_truth.py --ref vulnerable --holdout-ref holdout
+
+  scan:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: tests, java: "true", timeout: 30 }
+          - { suite: authguard, java: "true", timeout: 30 }
+          - { suite: semgrep, java: "false", timeout: 15 }
+          - { suite: trivy, java: "true", timeout: 30 }
+          - { suite: gitleaks, java: "false", timeout: 10 }
+          - { suite: checkov, java: "false", timeout: 10 }
+          - { suite: zap, java: "false", timeout: 30 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          java: ${{ matrix.java }}
+          flaw-id: ${{ inputs.flaw-id }}
+      - name: Let Trivy read the cached Maven repository
+        if: matrix.suite == 'trivy'
+        run: echo "AUTHGUARD_TRIVY_M2=$HOME/.m2/repository" >> "$GITHUB_ENV"
+      - name: Scan
+        env:
+          SUITE: ${{ matrix.suite }}
+          HEAD_SHA: ${{ steps.setup.outputs.head }}
+          BASE_SHA: ${{ steps.setup.outputs.base }}
+        run: uv run --quiet ci/scan.py --suite "$SUITE" --head "$HEAD_SHA" --base "$BASE_SHA" --out ci-out
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-${{ inputs.flaw-id || 'run' }}-${{ matrix.suite }}
+          path: ci-out/${{ matrix.suite }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload SBOMs (CycloneDX)
+        if: ${{ !cancelled() && matrix.suite == 'trivy' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ inputs.flaw-id || 'run' }}
+          path: ci-out/trivy/raw/sbom-*.cdx.json
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Upload SARIF to code scanning
+        # Code scanning needs a public repository or GitHub Advanced Security; the gate never depends on it.
+        if: ${{ !cancelled() && inputs.flaw-id == '' && hashFiles(format('ci-out/{0}/{0}.sarif', matrix.suite)) != '' }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: ci-out/${{ matrix.suite }}/${{ matrix.suite }}.sarif
+          category: authguard-${{ matrix.suite }}
+
+  gate:
+    name: gate
+    if: ${{ always() }}
+    needs: [repo-checks, scan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup
+        id: setup
+        uses: ./.github/actions/setup
+        with:
+          flaw-id: ${{ inputs.flaw-id }}
+      - name: Download suite results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ci-${{ inputs.flaw-id || 'run' }}-*
+          path: ci-download
+      - name: Arrange results by suite
+        run: |
+          mkdir -p ci-out
+          for dir in ci-download/*/; do
+            dir="${dir%/}"
+            cp -R "$dir" "ci-out/${dir##*-}"
+          done
+          ls ci-out
+      - name: Pipeline start time
+        id: start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "at=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)" >> "$GITHUB_OUTPUT"
+      - name: Merge gate
+        id: gate
+        env:
+          HEAD_SHA: ${{ steps.setup.outputs.head }}
+          BASE_SHA: ${{ steps.setup.outputs.base }}
+          STARTED_AT: ${{ steps.start.outputs.at }}
+          REPO_CHECKS: ${{ needs.repo-checks.result }}
+        run: |
+          status=0
+          uv run --quiet ci/gate.py --results ci-out --head "$HEAD_SHA" --base "$BASE_SHA" \
+            --event "$GITHUB_EVENT_PATH" --started-at "$STARTED_AT" || status=$?
+          if [ "$REPO_CHECKS" != "success" ]; then
+            echo "repo checks: $REPO_CHECKS" | tee -a "$GITHUB_STEP_SUMMARY"
+            status=1
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Upload gate decision
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gate-${{ inputs.flaw-id || 'run' }}
+          path: |
+            ci-out/gate.json
+            ci-out/gate.md
+          retention-days: 30
+      - name: Verdict
+        env:
+          STATUS: ${{ steps.gate.outputs.status }}
+          FLAW_ID: ${{ inputs.flaw-id }}
+        run: |
+          if [ -n "$FLAW_ID" ]; then
+            echo "flaw run for $FLAW_ID: the decision is in the gate artifact; flaw-gate.yml checks it"
+            exit 0
+          fi
+          exit "${STATUS:-1}"

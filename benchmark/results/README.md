@@ -1,3 +1,3 @@
 # benchmark/results
 
-Raw scanner output and the generated results table. Written by `make bench` only; never edited by hand.
+Script output only, never edited by hand: raw scanner output and `score.*` from `make bench`, `flaw-gate.*` from `make flaw-gate`, and the verification files listed in [../README.md](../README.md).

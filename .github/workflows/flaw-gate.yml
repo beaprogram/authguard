@@ -1,0 +1,97 @@
+# Does the merge gate block every planted flaw? (decisions D19)
+#
+# Manual only. For each flaw, ci.yml runs with the flaw built from benchmark/flaws/ patches inside the
+# runner (benchmark/flaws.py build-one): head = main + prerequisites + the flaw, base = main +
+# prerequisites. Nothing is pushed and nothing is deployed: the ZAP stack listens only inside the
+# runner. The summary job fails unless every flaw was blocked. Local equivalent: make flaw-gate.
+name: flaw-gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Comma-separated flaw ids, for example VULN-01,H-05 (empty for all)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Flaw ids from ground truth
+        id: ids
+        env:
+          WANTED: ${{ inputs.ids }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          ids = re.findall(r"^  - id: ((?:VULN|H)-\d{2})$", open("benchmark/ground-truth.yaml").read(), re.M)
+          wanted = [i.strip() for i in os.environ.get("WANTED", "").split(",") if i.strip()]
+          unknown = sorted(set(wanted) - set(ids))
+          if unknown:
+              raise SystemExit(f"unknown flaw ids: {unknown}")
+          print("ids=" + json.dumps([i for i in ids if not wanted or i in wanted]))
+          PY
+
+  pr:
+    needs: list
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        flaw: ${{ fromJSON(needs.list.outputs.ids) }}
+    uses: ./.github/workflows/ci.yml
+    with:
+      flaw-id: ${{ matrix.flaw }}
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+
+  summary:
+    needs: [list, pr]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Download gate decisions
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: gate-*
+          path: gates
+      - name: Every flaw must be blocked
+        env:
+          IDS: ${{ needs.list.outputs.ids }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          ids = json.loads(os.environ["IDS"])
+          lines = ["## Merge gate on the planted flaws", "", "| Flaw | Gate | Suites that block |", "|---|---|---|"]
+          missed = []
+          for fid in ids:
+              path = pathlib.Path("gates") / f"gate-{fid}" / "gate.json"
+              if not path.is_file():
+                  missed.append(fid)
+                  lines.append(f"| {fid} | no decision | |")
+                  continue
+              gate = json.loads(path.read_text())
+              suites = sorted({b["suite"] for b in gate["blocking"]})
+              if gate["verdict"] != "blocked":
+                  missed.append(fid)
+              lines.append(f"| {fid} | {gate['verdict']} | {', '.join(suites)} |")
+          lines += ["", f"Blocked: {len(ids) - len(missed)} of {len(ids)}."]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          if missed:
+              raise SystemExit(f"not blocked: {', '.join(missed)}")
+          PY

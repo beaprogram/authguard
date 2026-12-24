@@ -13,6 +13,12 @@ Usage (from the repo root):
     uv run benchmark/flaws.py build  --set holdout
     uv run benchmark/flaws.py check  --set vulnerable   # patches apply, and match the branch tree if it exists
     uv run benchmark/flaws.py export --set vulnerable   # write patches from the commits main..vulnerable
+    uv run benchmark/flaws.py build-one --id VULN-01 --branch pr/VULN-01   # one flaw as a pull request
+
+build-one builds two local branches: <branch>-base = main + the flaw's prerequisites, and
+<branch> = that base + the flaw. Prerequisites are found mechanically: the earlier patches of the
+same set that touch a file the flaw (or another prerequisite) touches. Most flaws have none, so
+<branch>-base is main.
 
 Rules checked on every build and export:
   * one patch per flaw of that set in benchmark/ground-truth.yaml, subject "<id>: ..."
@@ -74,17 +80,43 @@ def read_patches(set_name: str) -> dict[str, str]:
     return {p.stem: p.read_text(encoding="utf-8") for p in sorted(folder.glob("*.patch"))}
 
 
-def build(set_name: str, base: str, update_branch: bool) -> str:
+def touched(text: str) -> set[str]:
+    return {path for pair in PATH_RE.findall(text) for path in pair}
+
+
+def prerequisites(set_name: str, fid: str) -> list[str]:
+    """Earlier patches of the set that touch a file the flaw or another prerequisite touches."""
+    patches = read_patches(set_name)
+    if fid not in patches:
+        raise SystemExit(f"no patch {fid} in the {set_name} set")
+    earlier = [i for i in sorted(patches) if i < fid]
+    files = touched(patches[fid])
+    chosen: set[str] = set()
+    changed = True
+    while changed:
+        changed = False
+        for i in earlier:
+            if i not in chosen and touched(patches[i]) & files:
+                chosen.add(i)
+                files |= touched(patches[i])
+                changed = True
+    return sorted(chosen)
+
+
+def build(set_name: str, base: str, update_branch: bool, ids: list[str] | None = None, branch: str | None = None) -> str:
     patches = read_patches(set_name)
     problems = patch_problems(set_name, patches)
     if problems:
         raise SystemExit("flaw patches: FAILED\n" + "\n".join(f"  - {p}" for p in problems))
+    if ids is not None:
+        patches = {i: patches[i] for i in ids}
+    branch = branch or set_name
     base_sha = resolve(base)
     if not patches:
         if update_branch:
-            git("branch", "-f", set_name, base_sha)
+            git("branch", "-f", branch, base_sha)
         return base_sha
-    work = cache_dir() / "worktrees" / f"build-{set_name}"
+    work = cache_dir() / "worktrees" / f"build-{branch.replace('/', '_')}"
     if work.exists():
         subprocess.run(["git", "-C", str(ROOT), "worktree", "remove", "--force", str(work)], check=False, capture_output=True)
         shutil.rmtree(work, ignore_errors=True)
@@ -107,7 +139,7 @@ def build(set_name: str, base: str, update_branch: bool) -> str:
         subprocess.run(["git", "-C", str(ROOT), "worktree", "remove", "--force", str(work)], check=False, capture_output=True)
         git("worktree", "prune")
     if update_branch:
-        git("branch", "-f", set_name, head)
+        git("branch", "-f", branch, head)
     return head
 
 
@@ -135,12 +167,26 @@ def export(set_name: str, base: str, ref: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["build", "check", "export"])
-    parser.add_argument("--set", required=True, choices=sorted(SETS), dest="set_name")
+    parser.add_argument("command", choices=["build", "check", "export", "build-one"])
+    parser.add_argument("--set", choices=sorted(SETS), dest="set_name")
+    parser.add_argument("--id", help="build-one: the flaw id (VULN-NN or H-NN)")
+    parser.add_argument("--branch", help="build-one: the local branch to point at the result")
     parser.add_argument("--base", default="main")
     parser.add_argument("--from-ref", help="export: the branch to export (default: the set name)")
     args = parser.parse_args()
 
+    if args.command == "build-one":
+        if not args.id or not args.branch:
+            parser.error("build-one needs --id and --branch")
+        set_name = "holdout" if args.id.startswith("H-") else "vulnerable"
+        pre = prerequisites(set_name, args.id)
+        base_head = build(set_name, args.base, update_branch=True, ids=pre, branch=f"{args.branch}-base")
+        head = build(set_name, base_head, update_branch=True, ids=[args.id], branch=args.branch)
+        print(f"flaw patches: built {args.branch}-base = {args.base} + [{', '.join(pre)}] at {base_head[:12]}")
+        print(f"flaw patches: built {args.branch} = {args.branch}-base + {args.id} at {head[:12]}")
+        return 0
+    if not args.set_name:
+        parser.error("--set is required")
     if args.command == "export":
         count = export(args.set_name, args.base, args.from_ref or args.set_name)
         print(f"exported {count} patch(es) to {(FLAWS_DIR / args.set_name).relative_to(ROOT)}")
