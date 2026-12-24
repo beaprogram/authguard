@@ -1,0 +1,511 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ledger-api (generated from source for the ZAP API scan)",
+    "version": "bench"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080"
+    }
+  ],
+  "paths": {
+    "/api/accounts": {
+      "get": {
+        "operationId": "list_get_0",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            },
+            "example": [
+              1
+            ],
+            "style": "form",
+            "explode": false
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_post_1",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "example",
+                "currency": "example"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}": {
+      "get": {
+        "operationId": "get_get_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "close_delete_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/transactions": {
+      "get": {
+        "operationId": "transactions_get_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_post_4",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "DEPOSIT",
+                      "WITHDRAWAL",
+                      "TRANSFER_IN",
+                      "TRANSFER_OUT"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "type": "DEPOSIT",
+                "amount": 1.0,
+                "description": "example"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/accounts/{id}/transactions/{transactionId}": {
+      "get": {
+        "operationId": "transaction_get_3",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "transactionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      }
+    },
+    "/api/admin/accounts": {
+      "get": {
+        "operationId": "accounts_get_6",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "operationId": "users_get_4",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/role": {
+      "put": {
+        "operationId": "replaceRole_put_5",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "USER",
+                      "ADMIN"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "role": "USER"
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "changeRole_patch_6",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "USER",
+                      "ADMIN"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "role": "USER"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "operationId": "me_get_7",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "update_patch_8",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "displayName": "example"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions": {
+      "get": {
+        "operationId": "list_get_8",
+        "parameters": [
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      }
+    },
+    "/api/transactions/search": {
+      "get": {
+        "operationId": "search_get_9",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "example"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        }
+      }
+    },
+    "/api/transfers": {
+      "post": {
+        "operationId": "transfer_post_10",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fromAccountId": {
+                    "type": "integer"
+                  },
+                  "toAccountId": {
+                    "type": "integer"
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "fromAccountId": 1,
+                "toAccountId": 1,
+                "amount": 1.0,
+                "description": "example"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "login_post_11",
+        "parameters": [],
+        "responses": {
+          "default": {
+            "description": "response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "username": "example",
+                "password": "example"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

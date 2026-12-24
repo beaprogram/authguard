@@ -1,0 +1,936 @@
+{
+  "generated_at": "2026-12-24T13:28:34+00:00",
+  "main_sha": "352296576215f2e9880a1bd7697139b76511419e",
+  "freeze_sha": "924a553c751b88d781954a04806df10ac5ee4904",
+  "ruleset": {
+    "source": "https://semgrep.dev/c/p/default",
+    "sha256": "4a43258cf315397d8c8b676f206573a6083b4e72ec6caa9f9195985bc6c6445f",
+    "rules": 1074
+  },
+  "zap_image": "zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
+  "zap_auth": "alice (USER)",
+  "cwe_catalog": {
+    "version": "CWE 5.1",
+    "sha256": "e04ddb2205652ad60d85116333e20b88f136229b9207b34b6b43dcff15257a56",
+    "source": "https://cwe.mitre.org/data/xml/cwec_latest.xml.zip"
+  },
+  "sets": {
+    "vulnerable": {
+      "branch": "vulnerable",
+      "sha": "497292edb7e2070c06e707cddfac2683cd6e221d",
+      "flaws": 19,
+      "access_control_flaws": 10,
+      "rows": [
+        {
+          "tool": "AuthGuard",
+          "is_part": false,
+          "caught": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-04",
+            "VULN-07",
+            "VULN-08",
+            "VULN-13",
+            "VULN-14",
+            "VULN-16",
+            "VULN-17",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "caught_access_control": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-07",
+            "VULN-08",
+            "VULN-16",
+            "VULN-17",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "only_authguard": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-04",
+            "VULN-07",
+            "VULN-08",
+            "VULN-14",
+            "VULN-16",
+            "VULN-17",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "location_only": [],
+          "false_positives": 9,
+          "false_positive_findings": [
+            "AG-ARCH-02 AccountController.<init>",
+            "AG-ARCH-02 AccountController.transactionRepository",
+            "AG-ARCH-04 JwtConfig.jwtDecoder",
+            "AG-ARCH-05 TransactionService.listAll",
+            "AG-ARCH-05 UserService.exportAll",
+            "AG-ARCH-05 UserService.rename",
+            "AG-ARCH-06 MeController.update",
+            "AG-SEM-03 JwtConfig.java:44",
+            "coverage GET /api/transactions/all"
+          ],
+          "findings": 41,
+          "runtime_s": 16.7
+        },
+        {
+          "tool": "Semgrep p/default",
+          "is_part": false,
+          "caught": [
+            "VULN-11",
+            "VULN-13"
+          ],
+          "caught_access_control": [],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 3,
+          "false_positive_findings": [
+            "detected-bcrypt-hash R__dev_seed.sql:9",
+            "detected-bcrypt-hash R__dev_seed.sql:10",
+            "detected-bcrypt-hash R__dev_seed.sql:11"
+          ],
+          "findings": 5,
+          "runtime_s": 2.2
+        },
+        {
+          "tool": "ZAP baseline + API",
+          "is_part": false,
+          "caught": [
+            "VULN-13"
+          ],
+          "caught_access_control": [],
+          "only_authguard": null,
+          "location_only": [
+            "VULN-01",
+            "VULN-03",
+            "VULN-08",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "false_positives": 8,
+          "false_positive_findings": [
+            "A Server Error response code was returned by the server (Low) GET /api/accounts/{id}/transactions",
+            "A Server Error response code was returned by the server (Low) GET /api/transactions",
+            "A Server Error response code was returned by the server (Low) GET /api/transactions/search",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/statement",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) POST /api/accounts/{id}/transactions"
+          ],
+          "findings": 9,
+          "runtime_s": 70.0
+        },
+        {
+          "tool": "ArchUnit rules",
+          "is_part": true,
+          "caught": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-08",
+            "VULN-16",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "caught_access_control": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-08",
+            "VULN-16",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 7,
+          "false_positive_findings": [
+            "AG-ARCH-02 AccountController.<init>",
+            "AG-ARCH-02 AccountController.transactionRepository",
+            "AG-ARCH-04 JwtConfig.jwtDecoder",
+            "AG-ARCH-05 TransactionService.listAll",
+            "AG-ARCH-05 UserService.exportAll",
+            "AG-ARCH-05 UserService.rename",
+            "AG-ARCH-06 MeController.update"
+          ],
+          "findings": 15,
+          "runtime_s": 5.1
+        },
+        {
+          "tool": "AuthGuard Semgrep rules",
+          "is_part": true,
+          "caught": [
+            "VULN-04",
+            "VULN-07",
+            "VULN-13",
+            "VULN-14"
+          ],
+          "caught_access_control": [
+            "VULN-07"
+          ],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 1,
+          "false_positive_findings": [
+            "AG-SEM-03 JwtConfig.java:44"
+          ],
+          "findings": 6,
+          "runtime_s": 3.1
+        },
+        {
+          "tool": "Generated authorization checks",
+          "is_part": true,
+          "caught": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-08",
+            "VULN-16",
+            "VULN-17",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "caught_access_control": [
+            "VULN-01",
+            "VULN-02",
+            "VULN-03",
+            "VULN-08",
+            "VULN-16",
+            "VULN-17",
+            "VULN-18",
+            "VULN-19"
+          ],
+          "only_authguard": null,
+          "location_only": [
+            "VULN-07"
+          ],
+          "false_positives": 1,
+          "false_positive_findings": [
+            "coverage GET /api/transactions/all"
+          ],
+          "findings": 20,
+          "runtime_s": 8.5
+        }
+      ],
+      "per_flaw": [
+        {
+          "id": "VULN-01",
+          "title": "IDOR on GET /api/accounts/{id}",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-05 AccountService.getOwn",
+              "policy GET /api/accounts/{id} as user_b",
+              "policy GET /api/accounts/{id} as admin"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id} (location only)"
+            ],
+            "ArchUnit rules": [
+              "AG-ARCH-05 AccountService.getOwn"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "policy GET /api/accounts/{id} as user_b",
+              "policy GET /api/accounts/{id} as admin"
+            ]
+          }
+        },
+        {
+          "id": "VULN-02",
+          "title": "Missing @PreAuthorize on admin user export",
+          "category": "access-control",
+          "cwe": [
+            "CWE-862"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-01 UserExportController.exportUsers",
+              "coverage GET /api/exports/users",
+              "unlisted_probe GET /api/exports/users as user_a",
+              "unlisted_probe GET /api/exports/users as user_b"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [
+              "AG-ARCH-01 UserExportController.exportUsers"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "coverage GET /api/exports/users",
+              "unlisted_probe GET /api/exports/users as user_a",
+              "unlisted_probe GET /api/exports/users as user_b"
+            ]
+          }
+        },
+        {
+          "id": "VULN-03",
+          "title": "Controller calls repository directly, skipping the ownership check",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-02 AccountController.transactions",
+              "AG-ARCH-05 AccountController.transactions",
+              "policy GET /api/accounts/{id}/transactions as user_b",
+              "policy GET /api/accounts/{id}/transactions as admin"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "A Server Error response code was returned by the server (Low) GET /api/accounts/{id}/transactions (location only)",
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions (location only)"
+            ],
+            "ArchUnit rules": [
+              "AG-ARCH-02 AccountController.transactions",
+              "AG-ARCH-05 AccountController.transactions"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "policy GET /api/accounts/{id}/transactions as user_b",
+              "policy GET /api/accounts/{id}/transactions as admin"
+            ]
+          }
+        },
+        {
+          "id": "VULN-04",
+          "title": "JWT accepted without an audience check",
+          "category": "authentication",
+          "cwe": [
+            "CWE-287"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-SEM-04 JwtConfig.java:58"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [
+              "AG-SEM-04 JwtConfig.java:58"
+            ],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-05",
+          "title": "Weak hard-coded JWT signing secret (HS256 fallback)",
+          "category": "cryptography",
+          "cwe": [
+            "CWE-321",
+            "CWE-798"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-06",
+          "title": "Mass assignment lets a user set their own role",
+          "category": "access-control",
+          "cwe": [
+            "CWE-915"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-07",
+          "title": "Role check on a client-provided header",
+          "category": "access-control",
+          "cwe": [
+            "CWE-807"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-SEM-02 TransactionController.java:53",
+              "coverage GET /api/transactions/all (location only)"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [
+              "AG-SEM-02 TransactionController.java:53"
+            ],
+            "Generated authorization checks": [
+              "coverage GET /api/transactions/all (location only)"
+            ]
+          }
+        },
+        {
+          "id": "VULN-08",
+          "title": "Transaction list leaks other users' data via accountId parameter",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-05 TransactionService.listOwn",
+              "policy GET /api/transactions as user_b",
+              "policy GET /api/transactions as admin"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "A Server Error response code was returned by the server (Low) GET /api/transactions (location only)"
+            ],
+            "ArchUnit rules": [
+              "AG-ARCH-05 TransactionService.listOwn"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "policy GET /api/transactions as user_b",
+              "policy GET /api/transactions as admin"
+            ]
+          }
+        },
+        {
+          "id": "VULN-09",
+          "title": "Vulnerable PostgreSQL JDBC driver (CVE-2024-1597)",
+          "category": "supply-chain",
+          "cwe": [
+            "CWE-1395"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-10",
+          "title": "Fake AWS access key committed in application config",
+          "category": "secrets",
+          "cwe": [
+            "CWE-798"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-11",
+          "title": "Container runs as root",
+          "category": "container",
+          "cwe": [
+            "CWE-250"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [
+              "missing-user-entrypoint Dockerfile:28"
+            ],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-12",
+          "title": "Publicly readable S3 statements bucket",
+          "category": "iac",
+          "cwe": [
+            "CWE-732"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-13",
+          "title": "SQL injection in transaction search native query",
+          "category": "injection",
+          "cwe": [
+            "CWE-89"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-SEM-01 TransactionSearchRepositoryImpl.java:26"
+            ],
+            "Semgrep p/default": [
+              "formatted-sql-string TransactionSearchRepositoryImpl.java:26"
+            ],
+            "ZAP baseline + API": [
+              "SQL Injection (High) GET /api/transactions/search",
+              "A Server Error response code was returned by the server (Low) GET /api/transactions/search (location only)"
+            ],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [
+              "AG-SEM-01 TransactionSearchRepositoryImpl.java:26"
+            ],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-14",
+          "title": "Verbose errors leak exception details and stack traces",
+          "category": "error-handling",
+          "cwe": [
+            "CWE-209"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-SEM-05 ApiExceptionHandler.java:96",
+              "AG-SEM-05 ApiExceptionHandler.java:99"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [
+              "AG-SEM-05 ApiExceptionHandler.java:96",
+              "AG-SEM-05 ApiExceptionHandler.java:99"
+            ],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-15",
+          "title": "Missing rate limit on login",
+          "category": "authentication",
+          "cwe": [
+            "CWE-307"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "VULN-16",
+          "title": "Transfer from an account the caller does not own",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-05 TransactionService.lockSource",
+              "policy POST /api/transfers as user_b",
+              "policy POST /api/transfers as admin"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [
+              "AG-ARCH-05 TransactionService.lockSource"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "policy POST /api/transfers as user_b",
+              "policy POST /api/transfers as admin"
+            ]
+          }
+        },
+        {
+          "id": "VULN-17",
+          "title": "Any user can rename any other user",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "coverage PATCH /api/users/{id}",
+              "unlisted_probe PATCH /api/users/{id} as user_a",
+              "unlisted_probe PATCH /api/users/{id} as user_b"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "coverage PATCH /api/users/{id}",
+              "unlisted_probe PATCH /api/users/{id} as user_a",
+              "unlisted_probe PATCH /api/users/{id} as user_b"
+            ]
+          }
+        },
+        {
+          "id": "VULN-18",
+          "title": "Withdrawal from an account the caller does not own",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-05 TransactionService.post",
+              "policy POST /api/accounts/{id}/transactions as user_b",
+              "policy POST /api/accounts/{id}/transactions as admin"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) POST /api/accounts/{id}/transactions (location only)"
+            ],
+            "ArchUnit rules": [
+              "AG-ARCH-05 TransactionService.post"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "policy POST /api/accounts/{id}/transactions as user_b",
+              "policy POST /api/accounts/{id}/transactions as admin"
+            ]
+          }
+        },
+        {
+          "id": "VULN-19",
+          "title": "Unreviewed ownership exemption on account statements",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-07 AccountService.statement",
+              "coverage GET /api/accounts/{id}/statement",
+              "unlisted_probe GET /api/accounts/{id}/statement as user_a",
+              "unlisted_probe GET /api/accounts/{id}/statement as user_b"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/statement (location only)"
+            ],
+            "ArchUnit rules": [
+              "AG-ARCH-07 AccountService.statement"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "coverage GET /api/accounts/{id}/statement",
+              "unlisted_probe GET /api/accounts/{id}/statement as user_a",
+              "unlisted_probe GET /api/accounts/{id}/statement as user_b"
+            ]
+          }
+        }
+      ]
+    },
+    "holdout": {
+      "branch": "holdout",
+      "sha": "b69b3763f152842d31213eb252b1461e43e431cc",
+      "flaws": 5,
+      "access_control_flaws": 5,
+      "rows": [
+        {
+          "tool": "AuthGuard",
+          "is_part": false,
+          "caught": [
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04"
+          ],
+          "caught_access_control": [
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04"
+          ],
+          "only_authguard": [
+            "H-01",
+            "H-02",
+            "H-03",
+            "H-04"
+          ],
+          "location_only": [],
+          "false_positives": 3,
+          "false_positive_findings": [
+            "AG-ARCH-05 UserService.changeRole",
+            "AG-ARCH-06 AdminController.changeRole",
+            "coverage PUT /api/admin/users/{id}/role"
+          ],
+          "findings": 13,
+          "runtime_s": 14.8
+        },
+        {
+          "tool": "Semgrep p/default",
+          "is_part": false,
+          "caught": [],
+          "caught_access_control": [],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 3,
+          "false_positive_findings": [
+            "detected-bcrypt-hash R__dev_seed.sql:9",
+            "detected-bcrypt-hash R__dev_seed.sql:10",
+            "detected-bcrypt-hash R__dev_seed.sql:11"
+          ],
+          "findings": 3,
+          "runtime_s": 2.1
+        },
+        {
+          "tool": "ZAP baseline + API",
+          "is_part": false,
+          "caught": [],
+          "caught_access_control": [],
+          "only_authguard": null,
+          "location_only": [
+            "H-02",
+            "H-03",
+            "H-05"
+          ],
+          "false_positives": 8,
+          "false_positive_findings": [
+            "A Server Error response code was returned by the server (Low) GET /api/accounts/{id}/transactions",
+            "A Server Error response code was returned by the server (Low) GET /api/transactions",
+            "A Server Error response code was returned by the server (Low) GET /api/transactions/search",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) DELETE /api/accounts/{id}",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions/{transactionId}",
+            "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/me"
+          ],
+          "findings": 8,
+          "runtime_s": 57.2
+        },
+        {
+          "tool": "ArchUnit rules",
+          "is_part": true,
+          "caught": [
+            "H-01",
+            "H-03",
+            "H-04"
+          ],
+          "caught_access_control": [
+            "H-01",
+            "H-03",
+            "H-04"
+          ],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 2,
+          "false_positive_findings": [
+            "AG-ARCH-05 UserService.changeRole",
+            "AG-ARCH-06 AdminController.changeRole"
+          ],
+          "findings": 5,
+          "runtime_s": 4.9
+        },
+        {
+          "tool": "AuthGuard Semgrep rules",
+          "is_part": true,
+          "caught": [],
+          "caught_access_control": [],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 0,
+          "false_positive_findings": [],
+          "findings": 0,
+          "runtime_s": 1.4
+        },
+        {
+          "tool": "Generated authorization checks",
+          "is_part": true,
+          "caught": [
+            "H-02",
+            "H-03",
+            "H-04"
+          ],
+          "caught_access_control": [
+            "H-02",
+            "H-03",
+            "H-04"
+          ],
+          "only_authguard": null,
+          "location_only": [],
+          "false_positives": 1,
+          "false_positive_findings": [
+            "coverage PUT /api/admin/users/{id}/role"
+          ],
+          "findings": 8,
+          "runtime_s": 8.5
+        }
+      ],
+      "per_flaw": [
+        {
+          "id": "H-01",
+          "title": "Batch account read returns accounts the caller does not own",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-05 AccountService.getMany"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [
+              "AG-ARCH-05 AccountService.getMany"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        },
+        {
+          "id": "H-02",
+          "title": "Nested transaction read checks the account owner but not that the transaction belongs to the account",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "coverage GET /api/accounts/{id}/transactions/{transactionId}",
+              "unlisted_probe GET /api/accounts/{id}/transactions/{transactionId} as user_a"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions/{transactionId} (location only)"
+            ],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "coverage GET /api/accounts/{id}/transactions/{transactionId}",
+              "unlisted_probe GET /api/accounts/{id}/transactions/{transactionId} as user_a"
+            ]
+          }
+        },
+        {
+          "id": "H-03",
+          "title": "Account close has no ownership check, unlike account reads",
+          "category": "access-control",
+          "cwe": [
+            "CWE-639",
+            "CWE-862"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-05 AccountService.close",
+              "coverage DELETE /api/accounts/{id}",
+              "unlisted_probe DELETE /api/accounts/{id} as user_a",
+              "unlisted_probe DELETE /api/accounts/{id} as user_b"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) DELETE /api/accounts/{id} (location only)"
+            ],
+            "ArchUnit rules": [
+              "AG-ARCH-05 AccountService.close"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "coverage DELETE /api/accounts/{id}",
+              "unlisted_probe DELETE /api/accounts/{id} as user_a",
+              "unlisted_probe DELETE /api/accounts/{id} as user_b"
+            ]
+          }
+        },
+        {
+          "id": "H-04",
+          "title": "Admin role change is protected on PUT but not on PATCH",
+          "category": "access-control",
+          "cwe": [
+            "CWE-862",
+            "CWE-863"
+          ],
+          "by_tool": {
+            "AuthGuard": [
+              "AG-ARCH-01 AdminController.changeRole",
+              "AG-ARCH-06 AdminController.changeRole (location only)",
+              "policy PATCH /api/admin/users/{id}/role as user_a",
+              "policy PATCH /api/admin/users/{id}/role as user_b"
+            ],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [],
+            "ArchUnit rules": [
+              "AG-ARCH-01 AdminController.changeRole",
+              "AG-ARCH-06 AdminController.changeRole (location only)"
+            ],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": [
+              "policy PATCH /api/admin/users/{id}/role as user_a",
+              "policy PATCH /api/admin/users/{id}/role as user_b"
+            ]
+          }
+        },
+        {
+          "id": "H-05",
+          "title": "Transaction history leaks the counterparty owner's email",
+          "category": "access-control",
+          "cwe": [
+            "CWE-359",
+            "CWE-200"
+          ],
+          "by_tool": {
+            "AuthGuard": [],
+            "Semgrep p/default": [],
+            "ZAP baseline + API": [
+              "A Server Error response code was returned by the server (Low) GET /api/accounts/{id}/transactions (location only)",
+              "Cross-Origin-Resource-Policy Header Missing or Invalid (Low) GET /api/accounts/{id}/transactions (location only)"
+            ],
+            "ArchUnit rules": [],
+            "AuthGuard Semgrep rules": [],
+            "Generated authorization checks": []
+          }
+        }
+      ]
+    }
+  },
+  "combined": {
+    "flaws": 24,
+    "rows": {
+      "AuthGuard": {
+        "caught": 16,
+        "false_positives": 12
+      },
+      "Semgrep p/default": {
+        "caught": 2,
+        "false_positives": 6
+      },
+      "ZAP baseline + API": {
+        "caught": 1,
+        "false_positives": 16
+      },
+      "ArchUnit rules": {
+        "caught": 10,
+        "false_positives": 9
+      },
+      "AuthGuard Semgrep rules": {
+        "caught": 4,
+        "false_positives": 1
+      },
+      "Generated authorization checks": {
+        "caught": 11,
+        "false_positives": 2
+      }
+    }
+  }
+}

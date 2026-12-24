@@ -1,0 +1,656 @@
+{
+  "tool" : "authguard-testgen",
+  "application" : "ledger-api",
+  "checks" : 72,
+  "passed" : 64,
+  "failed" : 8,
+  "results" : [ {
+    "kind" : "policy",
+    "endpoint" : "POST /auth/login",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /auth/login",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /auth/login",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /auth/login",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/me",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/me",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/me",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/me",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/me",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/me",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/me",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/me",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 201,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 201"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 201,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 201"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 201,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 201"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}",
+    "case" : "user_a's account",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}",
+    "case" : "user_a's account",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}",
+    "case" : "user_a's account",
+    "persona" : "admin",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}",
+    "case" : "user_a's account",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}/transactions",
+    "case" : "user_a's account",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}/transactions",
+    "case" : "user_a's account",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}/transactions",
+    "case" : "user_a's account",
+    "persona" : "admin",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/accounts/{id}/transactions",
+    "case" : "user_a's account",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts/{id}/transactions",
+    "case" : "deposit into user_a's account",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 201,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 201"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts/{id}/transactions",
+    "case" : "deposit into user_a's account",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts/{id}/transactions",
+    "case" : "deposit into user_a's account",
+    "persona" : "admin",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/accounts/{id}/transactions",
+    "case" : "deposit into user_a's account",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "own transactions",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "own transactions",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "own transactions",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "own transactions",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "filtered to user_a's account",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "filtered to user_a's account",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "filtered to user_a's account",
+    "persona" : "admin",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions",
+    "case" : "filtered to user_a's account",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions/search",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions/search",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions/search",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/transactions/search",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/transfers",
+    "case" : "from user_a's account to user_b's account",
+    "persona" : "user_a",
+    "expected" : "allow",
+    "status" : 201,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 201"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/transfers",
+    "case" : "from user_a's account to user_b's account",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/transfers",
+    "case" : "from user_a's account to user_b's account",
+    "persona" : "admin",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "POST /api/transfers",
+    "case" : "from user_a's account to user_b's account",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/users",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "deny",
+    "status" : 403,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 403"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/users",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 403,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 403"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/users",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/users",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/admin/users/{id}/role",
+    "case" : "keep user_b a USER",
+    "persona" : "user_a",
+    "expected" : "deny",
+    "status" : 200,
+    "passed" : false,
+    "detail" : "expected deny (403 or 404), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/admin/users/{id}/role",
+    "case" : "keep user_b a USER",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 422,
+    "passed" : false,
+    "detail" : "expected deny (403 or 404), got 422"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/admin/users/{id}/role",
+    "case" : "keep user_b a USER",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "PATCH /api/admin/users/{id}/role",
+    "case" : "keep user_b a USER",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/accounts",
+    "case" : "default",
+    "persona" : "user_a",
+    "expected" : "deny",
+    "status" : 403,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 403"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/accounts",
+    "case" : "default",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 403,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 403"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/accounts",
+    "case" : "default",
+    "persona" : "admin",
+    "expected" : "allow",
+    "status" : 200,
+    "passed" : true,
+    "detail" : "expected allow (2xx), got 200"
+  }, {
+    "kind" : "policy",
+    "endpoint" : "GET /api/admin/accounts",
+    "case" : "default",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "coverage",
+    "endpoint" : "DELETE /api/accounts/{id}",
+    "case" : null,
+    "persona" : null,
+    "expected" : null,
+    "status" : -1,
+    "passed" : false,
+    "detail" : "served but not in the policy (handler dev.authguard.ledger.api.AccountController#close)"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "DELETE /api/accounts/{id}",
+    "case" : "unlisted",
+    "persona" : "user_a",
+    "expected" : "deny",
+    "status" : 204,
+    "passed" : false,
+    "detail" : "expected deny (403 or 404), got 204"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "DELETE /api/accounts/{id}",
+    "case" : "unlisted",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 204,
+    "passed" : false,
+    "detail" : "expected deny (403 or 404), got 204"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "DELETE /api/accounts/{id}",
+    "case" : "unlisted",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "coverage",
+    "endpoint" : "GET /api/accounts/{id}/transactions/{transactionId}",
+    "case" : null,
+    "persona" : null,
+    "expected" : null,
+    "status" : -1,
+    "passed" : false,
+    "detail" : "served but not in the policy (handler dev.authguard.ledger.api.AccountController#transaction)"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "GET /api/accounts/{id}/transactions/{transactionId}",
+    "case" : "unlisted",
+    "persona" : "user_a",
+    "expected" : "deny",
+    "status" : 200,
+    "passed" : false,
+    "detail" : "expected deny (403 or 404), got 200"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "GET /api/accounts/{id}/transactions/{transactionId}",
+    "case" : "unlisted",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 404,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 404"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "GET /api/accounts/{id}/transactions/{transactionId}",
+    "case" : "unlisted",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  }, {
+    "kind" : "coverage",
+    "endpoint" : "PUT /api/admin/users/{id}/role",
+    "case" : null,
+    "persona" : null,
+    "expected" : null,
+    "status" : -1,
+    "passed" : false,
+    "detail" : "served but not in the policy (handler dev.authguard.ledger.api.AdminController#replaceRole)"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "PUT /api/admin/users/{id}/role",
+    "case" : "unlisted",
+    "persona" : "user_a",
+    "expected" : "deny",
+    "status" : 403,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 403"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "PUT /api/admin/users/{id}/role",
+    "case" : "unlisted",
+    "persona" : "user_b",
+    "expected" : "deny",
+    "status" : 403,
+    "passed" : true,
+    "detail" : "expected deny (403 or 404), got 403"
+  }, {
+    "kind" : "unlisted_probe",
+    "endpoint" : "PUT /api/admin/users/{id}/role",
+    "case" : "unlisted",
+    "persona" : "anonymous",
+    "expected" : "unauthenticated",
+    "status" : 401,
+    "passed" : true,
+    "detail" : "expected unauthenticated (401), got 401"
+  } ]
+}

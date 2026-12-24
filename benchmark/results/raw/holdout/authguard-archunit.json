@@ -1,0 +1,10 @@
+{
+  "tool": "authguard-archunit",
+  "violations": [
+    {"rule": "AG-ARCH-01", "source_file": "dev/authguard/ledger/api/AdminController.java", "line": 50, "message": "dev.authguard.ledger.api.AdminController.changeRole(dev.authguard.ledger.security.AuthenticatedUser, long, dev.authguard.ledger.api.dto.ApiDtos$ChangeRoleRequest): endpoint has no authorization annotation (@PreAuthorize, @PermitAll, ...) (AdminController.java:50)"},
+    {"rule": "AG-ARCH-05", "source_file": "dev/authguard/ledger/service/AccountService.java", "line": 53, "message": "dev.authguard.ledger.service.AccountService.close(long): reads owned data via AccountRepository.findById without OwnershipGuard, admin-only authorization or @OwnershipExempt (AccountService.java:53)"},
+    {"rule": "AG-ARCH-05", "source_file": "dev/authguard/ledger/service/AccountService.java", "line": 39, "message": "dev.authguard.ledger.service.AccountService.getMany(java.util.List): reads owned data via AccountRepository.findAllById without OwnershipGuard, admin-only authorization or @OwnershipExempt (AccountService.java:39)"},
+    {"rule": "AG-ARCH-05", "source_file": "dev/authguard/ledger/service/UserService.java", "line": 47, "message": "dev.authguard.ledger.service.UserService.changeRole(dev.authguard.ledger.security.AuthenticatedUser, long, dev.authguard.ledger.domain.Role): reads owned data via UserRepository.findById without OwnershipGuard, admin-only authorization or @OwnershipExempt (UserService.java:47)"},
+    {"rule": "AG-ARCH-06", "source_file": "dev/authguard/ledger/api/AdminController.java", "line": 50, "message": "dev.authguard.ledger.api.AdminController.changeRole(dev.authguard.ledger.security.AuthenticatedUser, long, dev.authguard.ledger.api.dto.ApiDtos$ChangeRoleRequest): binds privileged field ChangeRoleRequest.role from the request but is not admin-only (AdminController.java:50)"}
+  ]
+}
