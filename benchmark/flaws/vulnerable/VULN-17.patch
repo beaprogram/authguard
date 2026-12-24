@@ -52,7 +52,7 @@ index 0000000000000000000000000000000000000000..383d7fb6a8154cf34ebf11617f10fa8c
 +    }
 +}
 diff --git a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
-index 783f515685f47190c10d89dbeb216ca50ea942a4..dee38c7a758e7828ad72963a8037199a8e617d2c 100644
+index 71f276a47a7456d83757dd80c7bb73e0f5dd79a1..325628878580789f2310219e5a81a51189a9e488 100644
 --- a/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
 +++ b/app/src/main/java/dev/authguard/ledger/api/dto/ApiDtos.java
 @@ -31,6 +31,9 @@ public final class ApiDtos {

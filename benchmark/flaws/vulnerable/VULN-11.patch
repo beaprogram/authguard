@@ -11,13 +11,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 6 deletions(-)
 
 diff --git a/app/Dockerfile b/app/Dockerfile
-index 7b86647a5ea854321612c6a4c282cbbcd9f3d07d..cdaa23e12d17fd024a24a2a454a380bb56792db4 100644
+index 7b0a2e8c34b8a09a83c349e0c79bd2fae2d990e7..9db3a6e0a56b329b0f8106ceb932763d9569c9f7 100644
 --- a/app/Dockerfile
 +++ b/app/Dockerfile
-@@ -22,13 +22,7 @@ RUN ./mvnw -B -ntp -pl app -am -DskipTests package \
- 
- # ---- runtime stage: JRE only, no build tools, no shell scripts of ours
- FROM ${JRE_IMAGE}
+@@ -27,13 +27,7 @@ FROM ${JRE_IMAGE}
+ RUN apt-get update \
+  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
 -# Dedicated unprivileged user (CWE-250). Fixed uid/gid so Kubernetes runAsNonRoot can verify it.
 -RUN groupadd --system --gid 10001 ledger \
 - && useradd --system --uid 10001 --gid ledger --no-create-home --shell /usr/sbin/nologin ledger
