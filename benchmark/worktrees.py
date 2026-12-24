@@ -18,6 +18,11 @@ def git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
+# The frozen AuthGuard commit (decisions D15). The local tag authguard-freeze names it, but tags are
+# not pushed, so a fresh clone checks against the commit id itself; where the tag exists it must point here.
+FREEZE_COMMIT = "924a553c751b88d781954a04806df10ac5ee4904"
+
+
 def resolve(ref: str) -> str:
     return git("rev-parse", "--verify", f"{ref}^{{commit}}")
 

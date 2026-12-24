@@ -35,7 +35,7 @@ from pathlib import Path
 import yaml
 from common import POLICY, ROOT, SUITES, blocking, new_blocking, read_json, write_json
 
-from worktrees import cache_dir, git, resolve
+from worktrees import FREEZE_COMMIT, cache_dir, git, resolve
 
 RESULTS = ROOT / "benchmark" / "results"
 GROUND_TRUTH = ROOT / "benchmark" / "ground-truth.yaml"
@@ -90,7 +90,7 @@ def main() -> int:
     work = cache_dir() / "flaw-gate"
     main_sha = resolve("main")
     report = {"generated_by": "ci/flaw_gate.py", "run_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
-              "main": main_sha, "freeze_tag": resolve("authguard-freeze"), "flaws": [], "control": None}
+              "main": main_sha, "freeze_tag": FREEZE_COMMIT, "flaws": [], "control": None}
 
     print("control: head = base = main", flush=True)
     gate, results, seconds = simulate("control", main_sha, main_sha, work / "control")

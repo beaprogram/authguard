@@ -13,7 +13,7 @@ Tools:
   semgrep    Semgrep with the public p/default ruleset (downloaded once, then offline)
   zap        OWASP ZAP baseline and API scans of the branch's Compose stack, on localhost only
 
-Refuses to run if authguard-rules/ or authguard-testgen/ differ from the authguard-freeze tag on
+Refuses to run if authguard-rules/ or authguard-testgen/ differ from the frozen commit (tag authguard-freeze) on
 main or on the branch (decisions D15), or if the branch is not built on the current main.
 Writes benchmark/results/raw/<branch>/: raw tool output, run.json (commits, timings, versions).
 """
@@ -33,7 +33,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from download import RULESET_URL, ruleset
-from worktrees import ROOT, cache_dir, git, is_ancestor, logs_dir, prepare_worktree, resolve, same_tree
+from worktrees import FREEZE_COMMIT, ROOT, cache_dir, git, is_ancestor, logs_dir, prepare_worktree, resolve, same_tree
 
 FREEZE_TAG = "authguard-freeze"
 FROZEN = ("authguard-rules", "authguard-testgen")
@@ -64,15 +64,18 @@ def run(cmd: list[str], cwd: Path, log: Path, stdout_to: Path | None = None, env
 
 
 def freeze_problems(branch_sha: str) -> list[str]:
-    if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", f"refs/tags/{FREEZE_TAG}"],
+    if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", f"{FREEZE_COMMIT}^{{commit}}"],
                       capture_output=True, check=False).returncode != 0:
-        return [f"tag {FREEZE_TAG} does not exist"]
-    tag = resolve(FREEZE_TAG)
+        return [f"frozen commit {FREEZE_COMMIT[:12]} is not in this clone"]
     problems = []
+    if subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", f"refs/tags/{FREEZE_TAG}"],
+                      capture_output=True, check=False).returncode == 0 and resolve(FREEZE_TAG) != FREEZE_COMMIT:
+        problems.append(f"tag {FREEZE_TAG} does not point at the frozen commit {FREEZE_COMMIT[:12]}")
+    tag = FREEZE_COMMIT
     for label, sha in (("main", resolve("main")), ("the branch", branch_sha)):
         for path in FROZEN:
             if not same_tree(tag, sha, path):
-                problems.append(f"{path}/ on {label} differs from {FREEZE_TAG}")
+                problems.append(f"{path}/ on {label} differs from the frozen commit {FREEZE_COMMIT[:12]}")
     return problems
 
 
@@ -194,7 +197,7 @@ def main() -> int:
     record = json.loads(run_file.read_text(encoding="utf-8")) if run_file.is_file() else {}
     if record.get("sha") != sha:
         record = {}
-    record.update({"branch": args.branch, "sha": sha, "main_sha": main_sha, "freeze_tag": resolve(FREEZE_TAG)})
+    record.update({"branch": args.branch, "sha": sha, "main_sha": main_sha, "freeze_tag": FREEZE_COMMIT})
     record.setdefault("tools", {})
 
     work = prepare_worktree(f"bench-{args.branch}", sha)
