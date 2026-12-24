@@ -1,0 +1,11 @@
+# CWEs for findings whose tool output carries none (decisions D17, amended 2026-12-24 before any
+# score was computed). All other findings use the tool's own metadata: Semgrep rule metadata
+# `cwe` (p/default and the AuthGuard Semgrep rules), ZAP alert `cweid`.
+
+# ArchUnit rules: the CWEs in each rule's row of the frozen rule catalog. score.py reads them from
+# this file at scoring time, so they are never retyped here.
+archunit_catalog: authguard-rules/README.md
+
+# Generated authorization checks (failed policy, probe and coverage checks). The generator tests
+# who may call which endpoint, which is an authorization decision: CWE-285 Improper Authorization.
+generated_authorization_checks: [CWE-285]

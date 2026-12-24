@@ -57,9 +57,9 @@ Architecture rules for access control, as code: every endpoint declares its auth
 
 AuthGuard (`authguard-rules/`, `authguard-testgen/`) was frozen at the end of Phase 4 with the local tag `authguard-freeze` (decisions D15). Any later change needs the user's approval and is listed here.
 
-| Date | Change | Approved |
-|---|---|---|
-| none | | |
+| Date | Change | Kind | Approved |
+|---|---|---|---|
+| 2026-12-22 | User contact email (V2 migration, entity field, `/api/me` and admin user list), so holdout flaw H-05 has something to leak | App change in ledger-api, not a rule, policy or generator change | Yes, by the user (D15 amendment) |
 
 ## Requirements
 
