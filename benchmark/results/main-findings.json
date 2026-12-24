@@ -1,6 +1,6 @@
 {
   "generated_by": "ci/main_findings.py",
-  "run_at": "2026-12-24T16:37:21+00:00",
+  "run_at": "2026-12-24T17:48:25+00:00",
   "suites": {
     "tests": {
       "findings": 0,
@@ -107,7 +107,7 @@
       "stale_acceptances": []
     },
     "zap": {
-      "findings": 51,
+      "findings": 52,
       "high_before_triage": 0,
       "accepted": [],
       "open": [],
@@ -115,7 +115,7 @@
     }
   },
   "errors": [],
-  "main": "721a30d60fada38ba73690d73c879cef17d34906",
+  "main": "bb821713121dcf6a76c00723bf8fadc854927c9e",
   "totals": {
     "high_before_triage": 5,
     "accepted_false_positive": 4,
