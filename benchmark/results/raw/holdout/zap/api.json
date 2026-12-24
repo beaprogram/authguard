@@ -1,8 +1,8 @@
 {
 	"@programName": "ZAP",
 	"@version": "2.17.1",
-	"@generated": "Thu, 24 Dec 2026 13:28:32",
-	"created": "2026-12-24T13:28:32.724011272Z",
+	"@generated": "Thu, 24 Dec 2026 14:25:34",
+	"created": "2026-12-24T14:25:34.226009407Z",
 	"insights":[
 		{
 			"level": "Medium",
@@ -111,7 +111,7 @@
 					"desc": "<p>A response code of 500 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
 					"instances":[ 
 						{
-							"id": "2313",
+							"id": "2316",
 							"uri": "http://localhost:8080/api/accounts/1/transactions?page=1&=",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions (page)",
 							"method": "GET",
@@ -151,7 +151,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2312",
+							"id": "2310",
 							"uri": "http://localhost:8080/api/transactions?=&page=1&size=1",
 							"nodeName": "http:\/\/localhost:8080\/api\/transactions (page,size)",
 							"method": "GET",
@@ -161,7 +161,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2310",
+							"id": "2305",
 							"uri": "http://localhost:8080/api/transactions/search?=",
 							"nodeName": "http:\/\/localhost:8080\/api\/transactions\/search",
 							"method": "GET",
@@ -178,7 +178,7 @@
 					"reference": "",
 					"cweid": "388",
 					"wascid": "20",
-					"sourceid": "2625"
+					"sourceid": "2631"
 				},
 				{
 					"pluginid": "90004",
@@ -191,7 +191,7 @@
 					"desc": "<p>Cross-Origin-Resource-Policy header is an opt-in header designed to counter side-channels attacks like Spectre. Resource should be specifically set as shareable amongst different origins.</p>",
 					"instances":[ 
 						{
-							"id": "358",
+							"id": "205",
 							"uri": "http://localhost:8080/api/accounts/1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1",
 							"method": "DELETE",
@@ -201,7 +201,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "354",
+							"id": "201",
 							"uri": "http://localhost:8080/api/accounts/1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1",
 							"method": "GET",
@@ -211,7 +211,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "371",
+							"id": "209",
 							"uri": "http://localhost:8080/api/accounts/1/transactions?page=1&size=1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions (page,size)",
 							"method": "GET",
@@ -221,7 +221,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "376",
+							"id": "212",
 							"uri": "http://localhost:8080/api/accounts/1/transactions/1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions\/1",
 							"method": "GET",
@@ -231,7 +231,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "401",
+							"id": "217",
 							"uri": "http://localhost:8080/api/me",
 							"nodeName": "http:\/\/localhost:8080\/api\/me",
 							"method": "GET",
@@ -261,7 +261,7 @@
 					"desc": "<p>A response code of 404 was returned by the server.</p><p>This may indicate that the application is failing to handle unexpected input correctly.</p><p>Raised by the 'Alert on HTTP Response Code Error' script</p>",
 					"instances":[ 
 						{
-							"id": "2028",
+							"id": "2029",
 							"uri": "http://localhost:8080/api/accounts/1/",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/",
 							"method": "DELETE",
@@ -292,8 +292,8 @@
 						},
 						{
 							"id": "9",
-							"uri": "http://localhost:8080/1304074626354492354",
-							"nodeName": "http:\/\/localhost:8080\/1304074626354492354",
+							"uri": "http://localhost:8080/1040433723441844026",
+							"nodeName": "http:\/\/localhost:8080\/1040433723441844026",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -301,7 +301,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "22",
+							"id": "25",
 							"uri": "http://localhost:8080/api",
 							"nodeName": "http:\/\/localhost:8080\/api",
 							"method": "GET",
@@ -322,8 +322,8 @@
 						},
 						{
 							"id": "10",
-							"uri": "http://localhost:8080/api/589055028060346424",
-							"nodeName": "http:\/\/localhost:8080\/api\/589055028060346424",
+							"uri": "http://localhost:8080/api/1877166211295899277",
+							"nodeName": "http:\/\/localhost:8080\/api\/1877166211295899277",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -362,8 +362,8 @@
 						},
 						{
 							"id": "12",
-							"uri": "http://localhost:8080/api/accounts/1/7782543957738658802",
-							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/7782543957738658802",
+							"uri": "http://localhost:8080/api/accounts/1/7827701827792618234",
+							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/7827701827792618234",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -381,7 +381,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "114",
+							"id": "131",
 							"uri": "http://localhost:8080/api/accounts/1/transactions?page=http%3A%2F%2Fwww.google.com%2F&size=1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions (page,size)",
 							"method": "GET",
@@ -412,8 +412,8 @@
 						},
 						{
 							"id": "13",
-							"uri": "http://localhost:8080/api/accounts/1/transactions/4820444208963834388",
-							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions\/4820444208963834388",
+							"uri": "http://localhost:8080/api/accounts/1/transactions/5245528614647637003",
+							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions\/5245528614647637003",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -422,8 +422,8 @@
 						},
 						{
 							"id": "11",
-							"uri": "http://localhost:8080/api/accounts/3401865752355906104",
-							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/3401865752355906104",
+							"uri": "http://localhost:8080/api/accounts/1257844831274590858",
+							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1257844831274590858",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -431,7 +431,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "108",
+							"id": "129",
 							"uri": "http://localhost:8080/api/admin",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin",
 							"method": "GET",
@@ -452,8 +452,8 @@
 						},
 						{
 							"id": "14",
-							"uri": "http://localhost:8080/api/admin/7419023318008500953",
-							"nodeName": "http:\/\/localhost:8080\/api\/admin\/7419023318008500953",
+							"uri": "http://localhost:8080/api/admin/4377718335519784827",
+							"nodeName": "http:\/\/localhost:8080\/api\/admin\/4377718335519784827",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -471,7 +471,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2048",
+							"id": "2047",
 							"uri": "http://localhost:8080/api/admin/accounts/",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/accounts\/",
 							"method": "GET",
@@ -491,7 +491,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2047",
+							"id": "2049",
 							"uri": "http://localhost:8080/api/admin/users/",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/",
 							"method": "GET",
@@ -501,7 +501,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "112",
+							"id": "136",
 							"uri": "http://localhost:8080/api/admin/users/1",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1",
 							"method": "GET",
@@ -511,7 +511,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2051",
+							"id": "2050",
 							"uri": "http://localhost:8080/api/admin/users/1/",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1\/",
 							"method": "GET",
@@ -522,8 +522,8 @@
 						},
 						{
 							"id": "16",
-							"uri": "http://localhost:8080/api/admin/users/1/3554733411153090740",
-							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1\/3554733411153090740",
+							"uri": "http://localhost:8080/api/admin/users/1/733091761391858576",
+							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1\/733091761391858576",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -532,8 +532,8 @@
 						},
 						{
 							"id": "15",
-							"uri": "http://localhost:8080/api/admin/users/6055070365607991655",
-							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/6055070365607991655",
+							"uri": "http://localhost:8080/api/admin/users/1008461275967763198",
+							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1008461275967763198",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -541,7 +541,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2050",
+							"id": "2051",
 							"uri": "http://localhost:8080/api/me/",
 							"nodeName": "http:\/\/localhost:8080\/api\/me\/",
 							"method": "GET",
@@ -551,7 +551,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "133",
+							"id": "152",
 							"uri": "http://localhost:8080/api/transactions?accountId=http%3A%2F%2Fwww.google.com%2F&page=1&size=1",
 							"nodeName": "http:\/\/localhost:8080\/api\/transactions (accountId,page,size)",
 							"method": "GET",
@@ -572,8 +572,8 @@
 						},
 						{
 							"id": "17",
-							"uri": "http://localhost:8080/api/transactions/575605098316736014",
-							"nodeName": "http:\/\/localhost:8080\/api\/transactions\/575605098316736014",
+							"uri": "http://localhost:8080/api/transactions/4649943005705596920",
+							"nodeName": "http:\/\/localhost:8080\/api\/transactions\/4649943005705596920",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -581,7 +581,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1987",
+							"id": "1988",
 							"uri": "http://localhost:8080/api/transactions/search?q=%23set%28%24engine%3D%22%22%29%0A%23set%28%24proc%3D%24engine.getClass%28%29.forName%28%22java.lang.Runtime%22%29.getRuntime%28%29.exec%28%22sleep+15%22%29%29%0A%23set%28%24null%3D%24proc.waitFor%28%29%29%0A%24%7Bnull%7D",
 							"nodeName": "http:\/\/localhost:8080\/api\/transactions\/search (q)",
 							"method": "GET",
@@ -591,7 +591,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2317",
+							"id": "2314",
 							"uri": "http://localhost:8080/api/transactions/search?q=%00",
 							"nodeName": "http:\/\/localhost:8080\/api\/transactions\/search (q)",
 							"method": "GET",
@@ -611,7 +611,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "132",
+							"id": "149",
 							"uri": "http://localhost:8080/auth",
 							"nodeName": "http:\/\/localhost:8080\/auth",
 							"method": "GET",
@@ -632,8 +632,8 @@
 						},
 						{
 							"id": "18",
-							"uri": "http://localhost:8080/auth/8827862535973426999",
-							"nodeName": "http:\/\/localhost:8080\/auth\/8827862535973426999",
+							"uri": "http://localhost:8080/auth/7990943455147000724",
+							"nodeName": "http:\/\/localhost:8080\/auth\/7990943455147000724",
 							"method": "GET",
 							"param": "",
 							"attack": "",
@@ -641,7 +641,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "21",
+							"id": "20",
 							"uri": "http://localhost:8080/api/admin/users/1/role",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1\/role ()({role})",
 							"method": "PATCH",
@@ -661,7 +661,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2029",
+							"id": "2033",
 							"uri": "http://localhost:8080/api/admin/users/1/role/",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1\/role\/ ()({role})",
 							"method": "PATCH",
@@ -671,7 +671,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1813",
+							"id": "1804",
 							"uri": "http://localhost:8080/api/me",
 							"nodeName": "http:\/\/localhost:8080\/api\/me ()({displayName})",
 							"method": "PATCH",
@@ -681,7 +681,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2304",
+							"id": "2306",
 							"uri": "http://localhost:8080/api/me",
 							"nodeName": "http:\/\/localhost:8080\/api\/me ()({displayName})",
 							"method": "PATCH",
@@ -691,7 +691,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2031",
+							"id": "2030",
 							"uri": "http://localhost:8080/api/me/",
 							"nodeName": "http:\/\/localhost:8080\/api\/me\/ ()({displayName})",
 							"method": "PATCH",
@@ -711,7 +711,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2035",
+							"id": "2032",
 							"uri": "http://localhost:8080/api/accounts/",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/ ()({name,currency})",
 							"method": "POST",
@@ -721,7 +721,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "25",
+							"id": "21",
 							"uri": "http://localhost:8080/api/accounts/1/transactions",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions ()({type,amount,description})",
 							"method": "POST",
@@ -751,7 +751,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "20",
+							"id": "23",
 							"uri": "http://localhost:8080/api/transfers",
 							"nodeName": "http:\/\/localhost:8080\/api\/transfers ()({fromAccountId,toAccountId,amount,description})",
 							"method": "POST",
@@ -771,7 +771,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2032",
+							"id": "2031",
 							"uri": "http://localhost:8080/api/transfers/",
 							"nodeName": "http:\/\/localhost:8080\/api\/transfers\/ ()({fromAccountId,toAccountId,amount,description})",
 							"method": "POST",
@@ -781,7 +781,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "921",
+							"id": "924",
 							"uri": "http://localhost:8080/auth/login",
 							"nodeName": "http:\/\/localhost:8080\/auth\/login ()({username,password})",
 							"method": "POST",
@@ -801,7 +801,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "208",
+							"id": "229",
 							"uri": "http://localhost:8080/auth/login",
 							"nodeName": "http:\/\/localhost:8080\/auth\/login ()({username,password})",
 							"method": "POST",
@@ -811,7 +811,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2033",
+							"id": "2035",
 							"uri": "http://localhost:8080/auth/login/",
 							"nodeName": "http:\/\/localhost:8080\/auth\/login\/ ()({username,password})",
 							"method": "POST",
@@ -821,7 +821,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1515",
+							"id": "1509",
 							"uri": "http://localhost:8080/computeMetadata/v1/",
 							"nodeName": "http:\/\/localhost:8080\/computeMetadata\/v1\/ ()({type,amount,description})",
 							"method": "POST",
@@ -841,7 +841,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1560",
+							"id": "1562",
 							"uri": "http://localhost:8080/metadata/instance",
 							"nodeName": "http:\/\/localhost:8080\/metadata\/instance ()({type,amount,description})",
 							"method": "POST",
@@ -851,7 +851,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1566",
+							"id": "1565",
 							"uri": "http://localhost:8080/metadata/v1",
 							"nodeName": "http:\/\/localhost:8080\/metadata\/v1 ()({type,amount,description})",
 							"method": "POST",
@@ -861,7 +861,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1529",
+							"id": "1518",
 							"uri": "http://localhost:8080/opc/v1/instance/",
 							"nodeName": "http:\/\/localhost:8080\/opc\/v1\/instance\/ ()({type,amount,description})",
 							"method": "POST",
@@ -871,7 +871,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1541",
+							"id": "1533",
 							"uri": "http://localhost:8080/opc/v2/instance/",
 							"nodeName": "http:\/\/localhost:8080\/opc\/v2\/instance\/ ()({type,amount,description})",
 							"method": "POST",
@@ -881,7 +881,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "1569",
+							"id": "1575",
 							"uri": "http://localhost:8080/openstack/latest/meta_data.json",
 							"nodeName": "http:\/\/localhost:8080\/openstack\/latest\/meta_data.json ()({type,amount,description})",
 							"method": "POST",
@@ -901,7 +901,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "2030",
+							"id": "2028",
 							"uri": "http://localhost:8080/api/admin/users/1/role/",
 							"nodeName": "http:\/\/localhost:8080\/api\/admin\/users\/1\/role\/ ()({role})",
 							"method": "PUT",
@@ -918,7 +918,7 @@
 					"reference": "",
 					"cweid": "388",
 					"wascid": "20",
-					"sourceid": "2289"
+					"sourceid": "2291"
 				},
 				{
 					"pluginid": "10111",
@@ -931,7 +931,7 @@
 					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
 					"instances":[ 
 						{
-							"id": "409",
+							"id": "223",
 							"uri": "http://localhost:8080/auth/login",
 							"nodeName": "http:\/\/localhost:8080\/auth\/login ()({username,password})",
 							"method": "POST",
@@ -961,7 +961,7 @@
 					"desc": "<p>The response contents are not storable by caching components such as proxy servers. If the response does not contain sensitive, personal or user-specific information, it may benefit from being stored and cached, to improve performance.</p>",
 					"instances":[ 
 						{
-							"id": "357",
+							"id": "204",
 							"uri": "http://localhost:8080/api/accounts/1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1",
 							"method": "DELETE",
@@ -971,7 +971,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "356",
+							"id": "202",
 							"uri": "http://localhost:8080/api/accounts?ids=%5B1%5D",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts (ids)",
 							"method": "GET",
@@ -981,7 +981,7 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "352",
+							"id": "200",
 							"uri": "http://localhost:8080/api/accounts/1",
 							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1",
 							"method": "GET",
@@ -991,19 +991,19 @@
 							"otherinfo": ""
 						},
 						{
-							"id": "370",
-							"uri": "http://localhost:8080/api/accounts/1/transactions?page=1&size=1",
-							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions (page,size)",
-							"method": "GET",
+							"id": "203",
+							"uri": "http://localhost:8080/api/accounts",
+							"nodeName": "http:\/\/localhost:8080\/api\/accounts ()({name,currency})",
+							"method": "POST",
 							"param": "",
 							"attack": "",
 							"evidence": "no-store",
 							"otherinfo": ""
 						},
 						{
-							"id": "366",
-							"uri": "http://localhost:8080/api/accounts",
-							"nodeName": "http:\/\/localhost:8080\/api\/accounts ()({name,currency})",
+							"id": "207",
+							"uri": "http://localhost:8080/api/accounts/1/transactions",
+							"nodeName": "http:\/\/localhost:8080\/api\/accounts\/1\/transactions ()({type,amount,description})",
 							"method": "POST",
 							"param": "",
 							"attack": "",

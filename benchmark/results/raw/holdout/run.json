@@ -1,14 +1,14 @@
 {
   "branch": "holdout",
-  "sha": "b69b3763f152842d31213eb252b1461e43e431cc",
-  "main_sha": "352296576215f2e9880a1bd7697139b76511419e",
+  "sha": "003a5fc0699e8750c4b341c10dd3c6c460d47e54",
+  "main_sha": "c458ea8cb02c0ef8b44db6aba7683329ac29c589",
   "freeze_tag": "924a553c751b88d781954a04806df10ac5ee4904",
   "tools": {
     "authguard": {
       "timings_s": {
-        "archunit": 4.9,
-        "semgrep_rules": 1.4,
-        "authz": 8.5
+        "archunit": 5.2,
+        "semgrep_rules": 1.6,
+        "authz": 9.1
       },
       "exits": {
         "archunit": 0,
@@ -16,7 +16,7 @@
         "authz": 0
       },
       "missing_outputs": [],
-      "finished_at": "2026-12-24T13:25:51+00:00"
+      "finished_at": "2026-12-24T14:24:28+00:00"
     },
     "semgrep": {
       "timings_s": {
@@ -30,13 +30,13 @@
         "sha256": "4a43258cf315397d8c8b676f206573a6083b4e72ec6caa9f9195985bc6c6445f",
         "rules": 1074
       },
-      "finished_at": "2026-12-24T13:25:54+00:00"
+      "finished_at": "2026-12-24T14:24:31+00:00"
     },
     "zap": {
       "timings_s": {
-        "stack_build_and_start": 97.3,
-        "baseline": 32.7,
-        "api": 24.5
+        "stack_build_and_start": 3.0,
+        "baseline": 32.6,
+        "api": 23.6
       },
       "exits": {
         "stack_up": 0,
@@ -46,7 +46,7 @@
       "image": "zaproxy/zap-stable:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c",
       "authenticated_as": "alice (USER)",
       "missing_outputs": [],
-      "finished_at": "2026-12-24T13:28:34+00:00"
+      "finished_at": "2026-12-24T14:25:35+00:00"
     }
   }
 }
